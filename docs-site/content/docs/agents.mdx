@@ -5,6 +5,8 @@ description: How a coding agent (Claude Code, Codex, OpenCode) should use fusion
 
 fusionctl was written for coding agents as much as for people. The commands print JSON when they are not on a terminal, and every check returns numbers an agent can compare against a spec.
 
+It needs an agent that can run shell commands. For a chat app without a terminal, Autodesk's own Fusion MCP Server is the better fit; [fusionctl and MCP](/docs/mcp) compares the two.
+
 ## For humans
 
 Read [Installation](/docs/installation) and the [Quickstart](/docs/quickstart) first. [Scripting in Fusion](/docs/scripting) and [Verifying a part](/docs/verifying) are the two pages an agent's rules are built from. Every page has **Copy Markdown** and **Open** buttons at the top if you want to paste it into a chat.
@@ -26,6 +28,45 @@ Put a line like this in your project's `CLAUDE.md` or `AGENTS.md`:
 Before driving Fusion with fusionctl, read https://github.com/pieralukasz/fusionctl/blob/main/AGENTS.md
 and https://fusionctl.lucaspiera.com/llms-full.txt
 ```
+
+## A recorded session
+
+The replay on the [home page](/) is a real session, recorded on 18 October 2026 on Fusion 2705.1.30 (macOS). Claude, working in a terminal, was given one request, "M8 x 20 hex bolt, modelled thread, ready to print.", and ran these commands. All of them exited `0`.
+
+```sh
+fusionctl ping
+fusionctl new
+fusionctl run examples/bolt/01-params.py --atomic   # d, length, head_af, head_h, tip
+fusionctl run examples/bolt/02-head.py --atomic     # hex head
+fusionctl bodies
+fusionctl run examples/bolt/03-shank.py --atomic    # shank
+fusionctl bodies
+fusionctl run examples/bolt/04-tip.py --atomic      # tip chamfer
+fusionctl run examples/bolt/05-thread.py --atomic   # modelled thread
+fusionctl timeline
+fusionctl bodies
+fusionctl screenshot bolt-iso.png --view iso
+fusionctl export bolt.3mf
+fusionctl export bolt.step
+```
+
+What it read back along the way:
+
+| After | `bodies` said | Checked by hand |
+| --- | --- | --- |
+| head | 804.97 mm³, 13 x 15.01 x 5.5 mm | (√3/2) · 13² · 5.5 = 804.97 |
+| shank | 1810.28 mm³, 13 x 15.01 x 25.5 mm | + π · 4² · 20 = 1005.31 |
+| tip chamfer and thread | 1605.1 mm³, 13 x 15.01 x 25.5 mm, 15 faces | less than before: the chamfer and the thread groove remove material |
+
+`05-thread.py` let Fusion pick the thread with `recommendThreadData`: M8x1.25, class 6g. The timeline ended with seven items, all `ok`. Afterwards `fusionctl params --set length=30mm head_af=10mm` regenerated the bolt, thread included, with every item still `ok` (not captured on the home page).
+
+<Shot
+  src="/session/bolt-iso.webp"
+  alt="The finished M8 bolt with a modelled thread, in Fusion's isometric view"
+  caption={<>The bolt, saved by <code>fusionctl screenshot bolt-iso.png --view iso</code>.</>}
+/>
+
+The scripts are in [`examples/bolt`](https://github.com/pieralukasz/fusionctl/tree/main/examples/bolt). The exports: [bolt.step](https://fusionctl.lucaspiera.com/files/bolt.step) and [bolt.3mf](https://fusionctl.lucaspiera.com/files/bolt.3mf).
 
 ## The rules in AGENTS.md
 

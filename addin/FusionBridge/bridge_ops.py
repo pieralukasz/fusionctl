@@ -192,7 +192,8 @@ def op_timeline(app, session, req):
     d = _design(app)
     if d.designType != adsk.fusion.DesignTypes.ParametricDesignType:
         return {"error": "direct-modeling design has no timeline"}
-    health = {0: "ok", 1: "warning", 2: "error", 3: "unknown"}
+    # adsk.fusion.FeatureHealthStates (checked live on 2705.1.30)
+    health = {0: "ok", 1: "warning", 2: "error", 3: "suppressed", 4: "rolled back", 5: "unknown"}
     out = []
     for i in range(d.timeline.count):
         it = d.timeline.item(i)

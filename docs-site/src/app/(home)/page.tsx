@@ -2,22 +2,22 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import {
   CommandList,
-  HeroViews,
   InstallSentence,
   ParamSwitch,
   Reveal,
 } from "@/components/home/interactive";
+import { HeroShell, SessionReplay } from "@/components/home/replay";
 import { agentsUrl, asset, authorUrl, repoUrl } from "@/lib/shared";
 
-/** The seven features `examples/bracket.py` adds, as `fusionctl timeline` prints them. */
+/** The seven features the bolt session added, as `fusionctl timeline` printed them. */
 const timeline = [
-  "L profile",
-  "Bracket body",
-  "Hole points",
-  "Base holes",
-  "Wall hole",
-  "Bend fillet",
-  "Bed chamfer",
+  "Hex",
+  "Head",
+  "Under head",
+  "Shank circle",
+  "Shank",
+  "Tip chamfer",
+  "M8 thread",
 ];
 
 /** One request, at four stops. Header and op names from src/bridge.ts and FusionBridge.py. */
@@ -173,6 +173,82 @@ const rules: { name: string; text: string }[] = [
   },
 ];
 
+/** fusionctl and Autodesk's Fusion MCP Server; sources on /docs/mcp. */
+const mcp: {
+  name: string;
+  tone: "a" | "b";
+  points: { key: string; text: ReactNode }[];
+  note: ReactNode;
+}[] = [
+  {
+    name: "fusionctl fits when",
+    tone: "a",
+    points: [
+      {
+        key: "shell",
+        text: "the agent works in a shell: Claude Code, Codex, OpenCode, or your own scripts, Makefiles and CI",
+      },
+      {
+        key: "files",
+        text: (
+          <>
+            the modelling should live in files in git that{" "}
+            <code>fusionctl run</code> repeats
+          </>
+        ),
+      },
+      {
+        key: "checks",
+        text: (
+          <>
+            you want the checks as commands: timeline health, bodies in world
+            millimetres, interference, named views, <code>--atomic</code>
+          </>
+        ),
+      },
+      {
+        key: "help",
+        text: (
+          <>
+            the agent should read{" "}
+            <code className="fc-nowrap">fusionctl &lt;cmd&gt; --help</code> only
+            when it needs it
+          </>
+        ),
+      },
+    ],
+    note: "Third-party, one maintainer, not affiliated with Autodesk. Checked on macOS.",
+  },
+  {
+    name: "the Fusion MCP fits when",
+    tone: "b",
+    points: [
+      {
+        key: "chat",
+        text: "you work in a chat app with no terminal, such as Claude Desktop with its Fusion connector",
+      },
+      {
+        key: "official",
+        text: "you want Autodesk's own server and support, with nothing third-party to install",
+      },
+      {
+        key: "tools",
+        text: "you want the tool set Autodesk maintains, which your client discovers when it connects",
+      },
+      {
+        key: "cloud",
+        text: "you need hubs and projects in the cloud: that is the separate Fusion Data MCP",
+      },
+    ],
+    note: (
+      <>
+        Turned on in Preferences &gt; General &gt; API. Check that the setting
+        is there on your install and licence.
+      </>
+    ),
+  },
+];
+
 const order = (i: number) => ({ "--i": i }) as CSSProperties;
 
 function Profile({ className }: { className?: string }) {
@@ -208,16 +284,14 @@ export default function Home() {
       </header>
 
       <main>
-        {/* Hero: the printed card with the timeline stripe, beside the bracket stage. */}
-        <section className="fc-hero" aria-labelledby="fc-hero-title">
+        {/* Hero: the printed card with the bolt's timeline stripe, beside the replay of the
+            session that built it. The stripe fills as the replay adds each feature. */}
+        <HeroShell labelledBy="fc-hero-title">
           <div className="fc-stage">
-            <HeroViews />
+            <SessionReplay />
           </div>
           <div className="fc-card">
-            <ol
-              className="fc-stripe"
-              aria-label="The example bracket's timeline"
-            >
+            <ol className="fc-stripe" aria-label="The bolt's timeline">
               {timeline.map((t, i) => (
                 <li key={t} style={order(i)}>
                   <span>{t}</span>
@@ -254,7 +328,7 @@ export default function Home() {
               <Link href="/docs/agents">For agents</Link>
             </nav>
           </div>
-        </section>
+        </HeroShell>
 
         {/* How it works: one request, four fields. */}
         <section
@@ -308,8 +382,8 @@ export default function Home() {
           <div className="fc-band-air" />
           <div className="fc-band-base">
             <p>
-              Every number and picture on this page comes from one session:
-              Fusion 2705.1.30 on macOS, October 2026.
+              Every number, line of output and picture on this page came from
+              Fusion 2705.1.30 on macOS in October 2026.
             </p>
           </div>
         </section>
@@ -400,6 +474,39 @@ export default function Home() {
           ))}
         </section>
 
+        {/* fusionctl and Autodesk's Fusion MCP: two fields of equal weight. */}
+        <section
+          className="fc-mcp"
+          aria-labelledby="fc-mcp-title"
+          data-reveal-group
+        >
+          <div className="fc-mcp-head">
+            <h2 id="fc-mcp-title" className="fc-h2" data-reveal>
+              fusionctl and the fusion mcp
+            </h2>
+            <p data-reveal>
+              Since May 2026 Autodesk ships its own MCP server inside Fusion.
+              Both drive the design you have open, and you can turn on both.{" "}
+              <Link href="/docs/mcp">The full comparison, with sources</Link>.
+            </p>
+          </div>
+          {mcp.map((side) => (
+            <div
+              key={side.name}
+              className={`fc-mcp-side fc-mcp-${side.tone}`}
+              data-reveal
+            >
+              <h3>{side.name}</h3>
+              <ul>
+                {side.points.map((pt) => (
+                  <li key={pt.key}>{pt.text}</li>
+                ))}
+              </ul>
+              <p className="fc-mcp-note">{side.note}</p>
+            </div>
+          ))}
+        </section>
+
         {/* Call to action: the command is the blank in the sentence. */}
         <section className="fc-cta" aria-label="Install" data-reveal-group>
           <div data-reveal>
@@ -441,6 +548,7 @@ export default function Home() {
             <Link href="/docs/scripting">Scripting in Fusion</Link>
             <Link href="/docs/verifying">Verifying a part</Link>
             <Link href="/docs/how-it-works">How it works</Link>
+            <Link href="/docs/mcp">fusionctl and MCP</Link>
             <Link href="/docs/troubleshooting">Troubleshooting</Link>
           </nav>
           <nav aria-label="For agents">
@@ -460,6 +568,12 @@ export default function Home() {
             </a>
             <a href={asset("/files/bracket.3mf")} download>
               bracket.3mf
+            </a>
+            <a href={asset("/files/bolt.step")} download>
+              bolt.step
+            </a>
+            <a href={asset("/files/bolt.3mf")} download>
+              bolt.3mf
             </a>
           </nav>
           <div className="fc-foot-contact">
