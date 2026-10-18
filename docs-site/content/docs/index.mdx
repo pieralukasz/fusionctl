@@ -1,0 +1,40 @@
+---
+title: Introduction
+description: fusionctl drives a running Autodesk Fusion session from the terminal, for people who prefer a shell and for coding agents that need to check their own geometry.
+---
+
+fusionctl is a command-line tool written in TypeScript for [Bun](https://bun.sh). It talks to a small add-in, **FusionBridge**, that runs inside Fusion and listens on `127.0.0.1:18765`. With it you can:
+
+- run Python scripts in the open design (`exec`, `run`), with `--atomic` to remove what a failing script added;
+- read the model back as numbers: the timeline with each feature's health, the bodies with volume and bounding box in millimetres, the parameters;
+- change parameters and let the model regenerate (`params --set`);
+- save viewport screenshots from named views, check interference, and export STEP, STL, 3MF or F3D.
+
+Output is a table on a terminal and JSON when piped or with `--json`, so the same commands work for a person and for a coding agent (Claude Code, Codex, OpenCode).
+
+<Shot
+  src="/shots/bracket-iso.png"
+  alt="An L-shaped bracket with two holes in the base and one in the wall, in Fusion's isometric view"
+  caption={<>The bracket from <code>examples/bracket.py</code>, saved by <code>fusionctl screenshot --view iso</code>.</>}
+/>
+
+## Why a CLI
+
+Fusion's Python API only exists inside the Fusion process. Scripts usually run from the Scripts and Add-Ins dialog, and their results are something you look at. fusionctl keeps Fusion open as the modelling kernel and moves everything else to the shell: scripts are files you edit and rerun, and every check prints numbers you can compare against a spec.
+
+That matters most for coding agents. An agent that writes a modelling script cannot see the viewport, so a script that ran without an exception is all it knows. With fusionctl it can run `timeline`, `bodies` and `interference`, and look at `screenshot` output, before it says the part is done.
+
+## What you need
+
+- Autodesk Fusion, running and signed in. The free personal-use licence works: the API and add-ins are included.
+- Bun 1.2 or later.
+- macOS. Everything on this site was checked on Fusion 2705.1.30 on macOS in October 2026. The add-in path for Windows is in the code but has not been tested.
+
+## Where to go next
+
+- [Installation](/docs/installation): three commands and a restart.
+- [Quickstart](/docs/quickstart): build the example bracket, read it back, change a parameter.
+- [Commands](/docs/commands): every command with its usage line.
+- [For agents](/docs/agents): the rules file and the plain-text versions of these docs.
+
+fusionctl is MIT-licensed and made by [Lucas Piera](https://lucaspiera.com). It is not affiliated with or endorsed by Autodesk. Autodesk and Fusion are trademarks of Autodesk, Inc.

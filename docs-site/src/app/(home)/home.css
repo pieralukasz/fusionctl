@@ -1,0 +1,1488 @@
+/* fusionctl home page. Everything is scoped under .fc; /docs keeps the Fumadocs styles.
+   Direction (tasteskill v2): one motif. The motif is the example bracket's L profile from
+   `fusionctl screenshot --view front`: wall, base, the 3 mm bend fillet and the 0.6 mm bed chamfer. */
+
+.fc {
+  /* Olive on bone */
+  --bg: #ecebe7;
+  --surface: #e1dfd9;
+  --ink: #38450f;
+  --muted: #5d683a;
+  --accent: #38450f;
+  --accent-ink: #ecebe7;
+  --sage: #cdd1b4;
+  --ink-strong: #27300a;
+  --term: #1f250b;
+  --term-ink: #e6e9d6;
+
+  /* Five sizes */
+  --step-small: 0.9375rem;
+  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+  --step-display: clamp(3.5rem, 1.6rem + 6vw, 6.5rem);
+
+  /* The profile, scaled: wall/base thickness, bend fillet (3/4 of it), bed chamfer (0.15 of it) */
+  --t: clamp(56px, 8vw, 128px);
+  --r: calc(var(--t) * 0.75);
+  --c: calc(var(--t) * 0.15);
+  --chamfer: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    var(--cc, 12px) 100%,
+    0 calc(100% - var(--cc, 12px))
+  );
+
+  --m: 16px;
+  --gap: 12px;
+  --section: clamp(96px, 12vw, 200px);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --t-press: 140ms;
+  --t-hover: 180ms;
+  --t-ui: 240ms;
+  --t-reveal: 800ms;
+
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-fc-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: var(--step-body);
+  line-height: 1.5;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 900px) {
+  .fc {
+    --m: 24px;
+  }
+}
+
+.fc :where(h1, h2, h3, p, ol, ul, dl, dd, figure, pre) {
+  margin: 0;
+  padding: 0;
+}
+
+.fc :where(ol, ul) {
+  list-style: none;
+}
+
+:where(.fc) a {
+  color: inherit;
+}
+
+.fc code,
+.fc pre,
+.fc input {
+  font-family:
+    var(--font-fc-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.fc :not(pre) > code {
+  font-size: 1em;
+  letter-spacing: -0.02em;
+}
+
+.fc :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.fc ::selection {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.fc-sr {
+  position: absolute;
+  width: 1px; /* taste-skill-ignore: visually hidden label, not a rule */
+  height: 1px; /* taste-skill-ignore: visually hidden label, not a rule */
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Display type: Pilcrow Rounded, bold, tight, lowercase */
+.fc-h1,
+.fc-h2,
+.fc-wordmark,
+.fc-tile-word,
+.fc-tile-heading,
+.fc-foot-base span {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+.fc-h1,
+.fc-h2,
+.fc-tile-heading {
+  font-size: var(--step-head);
+}
+
+.fc p {
+  text-wrap: pretty;
+}
+
+/* Links in running text */
+.fc-link,
+.fc-list-head a,
+.fc-rule-head a,
+.fc-foot a,
+.fc-card-links a,
+.fc-bar nav a {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 0.08em;
+  transition: text-decoration-color var(--t-hover) ease;
+}
+
+.fc-list-head a,
+.fc-rule-head a {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-card-links a:hover,
+  .fc-bar nav a:hover,
+  .fc-foot a:hover {
+    text-decoration-color: currentColor;
+  }
+  .fc-list-head a:hover,
+  .fc-rule-head a:hover {
+    text-decoration-thickness: 0.14em;
+  }
+}
+
+/* The one button shape: square, with the bed chamfer on its bottom-left corner. */
+.fc-btn {
+  --cc: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 32px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 500;
+  font-size: var(--step-body);
+  text-decoration: none;
+  clip-path: var(--chamfer);
+  transition:
+    transform var(--t-press) var(--ease-out),
+    background-color var(--t-hover) ease;
+}
+
+.fc-btn-small {
+  --cc: 7px;
+  min-height: 40px;
+  padding: 0 20px;
+  font-size: var(--step-small);
+}
+
+.fc-btn-bone {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.fc-btn:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-btn:hover {
+    background: var(--ink-strong);
+  }
+  .fc-btn-bone:hover {
+    background: var(--sage);
+  }
+}
+
+/* ---------------------------------------------------------------- bar */
+
+.fc-bar {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 64px;
+  padding: 0 var(--m);
+}
+
+.fc-wordmark-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: var(--step-lead);
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.fc-bar-mark {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.fc-bar nav {
+  display: flex;
+  gap: 24px;
+  margin-left: auto;
+  font-size: var(--step-small);
+}
+
+@media (max-width: 640px) {
+  .fc-bar {
+    gap: 16px;
+  }
+  .fc-bar nav a:not(:first-child) {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- hero */
+
+.fc-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "card stage";
+  gap: var(--gap);
+  padding: 0 var(--m) var(--m);
+  min-height: calc(100svh - 64px);
+}
+
+.fc-card {
+  grid-area: card;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+/* The stripe is the bracket's timeline: seven features, in order. */
+.fc-stripe {
+  display: flex;
+  gap: 4px;
+  height: 56px;
+  background: var(--surface);
+}
+
+.fc-stripe li {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 8px 7px;
+  background: var(--ink);
+  color: var(--accent-ink);
+  font-size: var(--step-small);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.fc-stripe li:nth-child(even) {
+  background: var(--muted);
+}
+
+@media (max-width: 1279px) {
+  .fc-stripe li span {
+    position: absolute;
+    width: 1px; /* taste-skill-ignore: visually hidden label, not a rule */
+    height: 1px; /* taste-skill-ignore: visually hidden label, not a rule */
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.fc-card-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 48px 32px;
+  text-align: center;
+}
+
+.fc-wordmark {
+  font-size: var(--step-display);
+  line-height: 0.85;
+}
+
+.fc-h1 {
+  max-width: 14ch;
+}
+
+.fc-lead {
+  max-width: 36ch;
+  font-size: var(--step-body);
+}
+
+.fc-card-links {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  padding: 0 24px 28px;
+  font-size: var(--step-small);
+}
+
+/* The stage: the profile at enormous scale, cropped by the viewport. Olive is the
+   bracket; the bone window in its crook holds the real Fusion captures. */
+.fc-stage {
+  grid-area: stage;
+  position: relative;
+  min-height: 420px;
+  background: var(--ink);
+  --cc: var(--c);
+  clip-path: var(--chamfer);
+}
+
+.fc-crook {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--t);
+  bottom: var(--t);
+  background: var(--bg);
+  border-bottom-left-radius: var(--r);
+  overflow: hidden;
+}
+
+.fc-views {
+  position: absolute;
+  top: 88px;
+  left: 7%;
+  right: 0;
+  bottom: 0;
+  --cc: 14px;
+  clip-path: var(--chamfer);
+  background: #fff;
+}
+
+.fc-views img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 1600ms ease;
+}
+
+.fc-views img.is-on {
+  opacity: 1;
+}
+
+.fc-stage-caption {
+  position: absolute;
+  left: calc(var(--t) + 40px);
+  right: 16px;
+  bottom: calc(var(--t) / 2);
+  transform: translateY(50%);
+  color: var(--accent-ink);
+  font-size: var(--step-small);
+  line-height: 1.3;
+}
+
+.fc-viewlist {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  position: absolute;
+  top: 28px;
+  left: 7%;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+.fc-viewlist button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--step-lead);
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 0.1em;
+  transition:
+    color var(--t-hover) ease,
+    text-decoration-color var(--t-hover) ease,
+    transform var(--t-press) var(--ease-out);
+}
+
+.fc-viewlist button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration-color: currentColor;
+}
+
+.fc-viewlist button:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-viewlist button:hover {
+    color: var(--ink);
+  }
+}
+
+.fc-nowrap {
+  white-space: nowrap;
+}
+
+.fc-stage-caption code {
+  font-size: 1em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 899px) {
+  .fc-hero {
+    grid-template-columns: 1fr;
+    grid-template-areas: "stage" "card";
+    gap: 0;
+    min-height: 0;
+  }
+  .fc-stage {
+    height: 48svh;
+    min-height: 360px;
+  }
+  .fc-card {
+    position: relative;
+    margin: 0 12px;
+  }
+  .fc-stripe {
+    height: 40px;
+  }
+  .fc-card-mid {
+    padding: 40px 20px;
+  }
+  .fc-card-links {
+    flex-wrap: wrap;
+    gap: 12px 24px;
+  }
+  .fc-viewlist {
+    left: 16px;
+    right: 12px;
+  }
+  .fc-stage-caption {
+    left: calc(var(--t) + 16px);
+    right: 12px;
+  }
+  .fc-viewlist {
+    top: 14px;
+  }
+  .fc-stage-caption {
+    font-size: 13px;
+  }
+  .fc-viewlist button {
+    font-size: var(--step-body);
+  }
+  .fc-views {
+    top: 56px;
+    left: 16px;
+    right: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- showcase: the live thing */
+
+.fc-showcase {
+  margin-top: var(--section);
+}
+
+.fc-how + .fc-showcase {
+  margin-top: 0;
+  padding-top: var(--section);
+}
+
+.fc-show {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 88svh;
+}
+
+.fc-plate {
+  position: relative;
+  align-self: center;
+  width: calc(100% - 80px);
+  margin: 0 40px;
+  aspect-ratio: 1;
+  background: #fff;
+  --cc: 18px;
+  clip-path: var(--chamfer);
+}
+
+.fc-plate img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition:
+    opacity 900ms ease,
+    transform 1400ms var(--ease-soft);
+  transform: scale(1.02);
+}
+
+.fc-plate img.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+.fc-show-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  padding: 0 var(--m) 0 24px;
+}
+
+.fc-tabs {
+  display: flex;
+  gap: 28px;
+}
+
+.fc-tab {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--step-body);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 0.12em;
+  transition:
+    color var(--t-hover) ease,
+    text-decoration-color var(--t-hover) ease;
+}
+
+.fc-tab[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-tab:hover {
+    color: var(--ink);
+  }
+}
+
+.fc-tab:active {
+  transform: scale(0.97);
+}
+
+.fc-show-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.fc-show-desc {
+  max-width: 40ch;
+}
+
+[data-ui].fc-term {
+  padding: 16px 18px;
+  background: var(--term);
+  color: var(--term-ink);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre;
+  overflow-x: auto;
+  --cc: 10px;
+  clip-path: var(--chamfer);
+}
+
+[data-ui] .fc-prompt {
+  color: #a9b57a;
+}
+
+.fc-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-figures dt {
+  color: var(--muted);
+  font-size: var(--step-small);
+}
+
+.fc-figures dd {
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.fc-cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fc-cell {
+  --cc: 12px;
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 0 24px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  clip-path: var(--chamfer);
+  transition:
+    transform var(--t-press) var(--ease-out),
+    background-color var(--t-hover) ease;
+}
+
+.fc-cell-ink {
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+.fc-cell:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-cell:hover {
+    background: var(--sage);
+  }
+  .fc-cell-ink:hover {
+    background: var(--ink-strong);
+  }
+}
+
+@media (max-width: 899px) {
+  .fc-show {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 24px;
+  }
+  .fc-plate {
+    width: calc(100% - 2 * var(--m));
+    margin: 0 var(--m);
+  }
+  .fc-show-text {
+    padding: 0 var(--m);
+    gap: 32px;
+  }
+  .fc-tabs {
+    gap: 20px;
+  }
+  .fc-cells {
+    grid-template-columns: 1fr;
+  }
+  .fc-cell {
+    min-height: 60px;
+  }
+}
+
+/* ---------------------------------------------------------------- how it works: four fields */
+
+.fc-how {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: var(--section);
+}
+
+.fc-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 84svh;
+  padding: 28px;
+}
+
+.fc-field-0 {
+  background: var(--surface);
+}
+.fc-field-1 {
+  background: var(--sage);
+}
+.fc-field-2 {
+  background: var(--muted);
+  color: var(--accent-ink);
+}
+.fc-field-3 {
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+.fc-field .fc-h2 {
+  max-width: 9ch;
+}
+
+.fc-ticket {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  width: min(300px, calc(100% - 32px));
+  margin-inline: auto;
+}
+
+.fc-clause {
+  margin-top: auto;
+  font-size: var(--step-lead);
+  line-height: 1.2;
+}
+
+[data-ui].fc-ticket pre {
+  padding: 14px 14px 16px;
+  background: #f8f7f3;
+  color: #2a2f1c;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre;
+  overflow-x: auto;
+  border-radius: 3px;
+  transition: transform 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-field:hover [data-ui].fc-ticket pre {
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-width: 1099px) {
+  .fc-how {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fc-field {
+    min-height: 64svh;
+  }
+}
+
+@media (max-width: 640px) {
+  .fc-how {
+    grid-template-columns: 1fr;
+  }
+  .fc-field {
+    min-height: 0;
+    padding: 24px 20px 40px;
+    gap: 32px;
+  }
+  .fc-ticket {
+    position: static;
+    margin-inline: 0;
+    width: 100%;
+    max-width: 320px;
+    order: 2;
+  }
+  .fc-clause {
+    margin-top: 0;
+    order: 1;
+  }
+  .fc-field .fc-h2 {
+    order: 0;
+    max-width: none;
+  }
+}
+
+/* ---------------------------------------------------------------- the band */
+
+.fc-band {
+  display: grid;
+  grid-template-rows: auto auto;
+  padding-left: var(--t);
+  background: var(--ink);
+  --cc: var(--c);
+  clip-path: var(--chamfer);
+}
+
+.fc-band-air {
+  height: calc(var(--t) * 1.6);
+  margin-top: -1px;
+  background: var(--bg);
+  border-bottom-left-radius: var(--r);
+}
+
+.fc-band-base {
+  display: flex;
+  align-items: center;
+  min-height: var(--t);
+  padding: 24px var(--m) 24px 24px;
+  color: var(--accent-ink);
+}
+
+.fc-band-base p {
+  max-width: 60ch;
+  font-size: var(--step-lead);
+  line-height: 1.25;
+}
+
+/* ---------------------------------------------------------------- gallery: word tiles */
+
+.fc-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 var(--m);
+  margin-top: var(--section);
+}
+
+.fc-tile {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-align: center;
+}
+
+.fc-tone-0 {
+  background: var(--surface);
+}
+.fc-tone-1 {
+  background: var(--sage);
+}
+.fc-tone-2 {
+  background: var(--muted);
+  color: var(--accent-ink);
+}
+.fc-tone-3,
+.fc-tone-ink {
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+.fc-tile-word {
+  font-size: var(--step-display);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-tile-word.is-long {
+  font-size: var(--step-head);
+}
+
+.fc-tile-heading {
+  max-width: 6ch;
+}
+
+.fc-tile-cap {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 18px;
+  z-index: 1;
+  font-size: var(--step-small);
+  line-height: 1.3;
+}
+
+.fc-tile-shot {
+  background: #fff;
+}
+
+.fc-tile-shot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 1200ms var(--ease-soft);
+}
+
+.fc-tile-shot .fc-tile-cap {
+  top: 14px;
+  bottom: auto;
+  left: 16px;
+  text-align: left;
+  color: var(--ink);
+}
+
+.fc-tile-shot {
+  --cc: 16px;
+  clip-path: var(--chamfer);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-tile-shot:hover img {
+    transform: scale(1.04);
+  }
+}
+
+@media (max-width: 640px) {
+  .fc-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .fc-tile-word {
+    font-size: var(--step-display);
+  }
+  .fc-tile-word.is-long,
+  .fc-tile-heading {
+    font-size: var(--step-head);
+  }
+  .fc-tile-cap {
+    bottom: 12px;
+  }
+}
+
+/* ---------------------------------------------------------------- proof: rules on tiles */
+
+.fc-rules {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 var(--m);
+  margin-top: var(--section);
+}
+
+.fc-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  aspect-ratio: 3 / 2;
+  padding: 24px;
+  background: var(--surface);
+  --cc: 14px;
+  clip-path: var(--chamfer);
+}
+
+.fc-rule h3 {
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.fc-rule p {
+  font-size: var(--step-body);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.fc-rule-head {
+  grid-column: span 2;
+  aspect-ratio: auto;
+  background: var(--ink);
+  color: var(--accent-ink);
+  justify-content: space-between;
+}
+
+.fc-rule-head p {
+  max-width: 48ch;
+}
+
+@media (max-width: 1099px) {
+  .fc-rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fc-rule {
+    aspect-ratio: auto;
+    min-height: 200px;
+  }
+}
+
+@media (max-width: 640px) {
+  .fc-rules {
+    gap: 6px;
+  }
+  .fc-rule {
+    padding: 16px;
+    min-height: 0;
+  }
+  .fc-rule h3 {
+    font-size: var(--step-body);
+  }
+}
+
+/* ---------------------------------------------------------------- list: commands */
+
+.fc-list {
+  margin-top: var(--section);
+  padding: 0 var(--m);
+}
+
+.fc-list-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 24px;
+  margin-bottom: 48px;
+}
+
+.fc-list-head h2 {
+  grid-column: 7 / span 6;
+}
+
+.fc-list-head p {
+  grid-column: 7 / span 5;
+  margin-top: 20px;
+  max-width: 46ch;
+}
+
+.fc-cmds {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 24px;
+  align-items: start;
+}
+
+.fc-cmds-frame {
+  grid-column: 1 / span 5;
+  position: sticky;
+  top: 12vh;
+  aspect-ratio: 4 / 5;
+  background: var(--term);
+  --cc: 18px;
+  clip-path: var(--chamfer);
+}
+
+.fc-cmds-frame > * {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.fc-cmds-frame > .is-on {
+  opacity: 1;
+}
+
+[data-ui].fc-out {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  color: var(--term-ink);
+  overflow: hidden;
+}
+
+[data-ui].fc-out .fc-out-title {
+  margin-bottom: 16px;
+  color: #a9b57a;
+  font-size: 13px;
+}
+
+[data-ui].fc-out pre {
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre;
+  overflow: auto;
+}
+
+.fc-out-shot {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+.fc-cmd-list {
+  grid-column: 7 / span 5;
+}
+
+.fc-cmd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--t-hover) ease;
+}
+
+.fc-cmd-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--step-lead);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* The motif at text size: the L profile as the bullet of the active row. */
+.fc-cmd-name::before {
+  content: "";
+  width: 0.62em;
+  height: 0.62em;
+  background: currentColor;
+  clip-path: polygon(
+    0 0,
+    30% 0,
+    30% 70%,
+    100% 70%,
+    100% 92%,
+    92% 100%,
+    8% 100%,
+    0 92%
+  );
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    transform var(--t-ui) var(--ease-out),
+    opacity var(--t-ui) ease;
+}
+
+.fc-cmd-arg {
+  font-size: var(--step-small);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.fc-cmd-list li.is-on .fc-cmd-row {
+  color: var(--ink);
+}
+
+.fc-cmd-list li.is-on .fc-cmd-name {
+  font-weight: 700;
+}
+
+.fc-cmd-list li.is-on .fc-cmd-name::before {
+  opacity: 1;
+  transform: none;
+}
+
+.fc-cmd-text {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--ease-out);
+}
+
+.fc-cmd-text > p {
+  overflow: hidden;
+  max-width: 40ch;
+  padding-left: calc(0.62em + 14px);
+  font-size: var(--step-body);
+}
+
+.fc-cmd-list li.is-on .fc-cmd-text {
+  grid-template-rows: 1fr;
+}
+
+.fc-cmd-list li.is-on .fc-cmd-text > p {
+  padding-bottom: 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-cmd-row:hover {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 899px) {
+  .fc-list-head,
+  .fc-cmds {
+    display: block;
+  }
+  .fc-cmds-frame {
+    top: 0;
+    z-index: 1;
+    aspect-ratio: auto;
+    height: 38svh;
+    margin: 0 calc(-1 * var(--m)) 16px;
+    clip-path: none;
+  }
+  .fc-cmd-row {
+    min-height: 56px;
+  }
+  [data-ui].fc-out {
+    padding: 16px;
+  }
+}
+
+/* ---------------------------------------------------------------- call to action */
+
+.fc-cta {
+  margin-top: var(--section);
+  padding: 0 var(--m) var(--section);
+}
+
+.fc-sentence {
+  max-width: 34em;
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.fc-blank {
+  display: inline-block;
+}
+
+.fc-blank input {
+  width: calc(43ch + 0.8em);
+  max-width: 100%;
+  height: 1.35em;
+  padding: 0 0.4em;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.72em;
+  vertical-align: 0.12em;
+  --cc: 6px;
+  clip-path: var(--chamfer);
+}
+
+.fc-blank-btn {
+  height: 1.35em;
+  padding: 0 0.5em;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  cursor: pointer;
+  --cc: 6px;
+  clip-path: var(--chamfer);
+  transition:
+    transform var(--t-press) var(--ease-out),
+    background-color var(--t-hover) ease;
+}
+
+.fc-blank-btn:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-blank-btn:hover {
+    background: var(--ink-strong);
+  }
+}
+
+.fc-cta-note {
+  margin-top: 28px;
+  max-width: 60ch;
+}
+
+@media (max-width: 640px) {
+  .fc-sentence {
+    font-size: var(--step-lead);
+  }
+  .fc-blank {
+    display: block;
+    margin: 6px 0;
+  }
+  .fc-blank input {
+    width: 100%;
+    font-size: 3.4vw;
+    height: 2.2em;
+    vertical-align: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- footer: the profile built large */
+
+.fc-foot {
+  padding: var(--m) var(--m) 28px;
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+.fc-foot-mark {
+  display: grid;
+  grid-template-columns: var(--t) var(--r) 1fr;
+  grid-template-rows: clamp(48px, 9vw, 150px) var(--r) auto;
+  gap: 4px;
+}
+
+.fc-foot-wall {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  background: var(--bg);
+  --cc: var(--c);
+  clip-path: var(--chamfer);
+}
+
+.fc-foot-fillet {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+  fill: var(--sage);
+}
+
+.fc-foot-base {
+  grid-column: 2 / span 2;
+  grid-row: 3;
+  display: flex;
+  align-items: flex-end;
+  padding: 8px 16px 4px;
+  background: var(--sage);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.fc-foot-base span {
+  font-size: max(var(--step-display), 15vw);
+  line-height: 0.8;
+  white-space: nowrap;
+}
+
+.fc-foot-cols {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 32px 24px;
+  margin-top: 56px;
+  font-size: var(--step-small);
+}
+
+.fc-foot-cols nav {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fc-foot-cols nav > p {
+  font-weight: 700;
+}
+
+.fc-foot-contact {
+  grid-column: 9 / span 4;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fc-foot-last {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 56px;
+  font-size: var(--step-small);
+}
+
+@media (max-width: 899px) {
+  .fc-foot-cols {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fc-foot-cols nav {
+    grid-column: auto;
+  }
+  .fc-foot-contact {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero load: the stripe draws in feature by feature, then the card's words rise. */
+  .fc-stripe li {
+    transform-origin: left center;
+    animation: fc-feature 520ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+  }
+  [data-rise] {
+    animation: fc-rise var(--t-reveal) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 420ms);
+  }
+  .fc-stage {
+    animation: fc-stage 1100ms var(--ease-in-out) both;
+  }
+  .fc-views {
+    animation: fc-rise 900ms var(--ease-out) 500ms both;
+  }
+  .fc-views img.is-on {
+    animation: fc-drift 7000ms linear both;
+  }
+
+  /* Section entrances: armed by script only once hydrated (see Reveal). */
+  .is-armed [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 700ms var(--ease-out),
+      transform 900ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 75ms);
+  }
+  .is-armed.is-in [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+  .is-armed .fc-tile[data-reveal] {
+    transform: scale(0.96);
+    transition-delay: calc(var(--i, 0) * 55ms);
+  }
+  .is-armed.is-in .fc-tile[data-reveal] {
+    transform: none;
+  }
+}
+
+@keyframes fc-feature {
+  from {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fc-stage {
+  from {
+    transform: translateX(6%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes fc-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.035);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc *,
+  .fc *::before {
+    transition-duration: 1ms;
+  }
+}
+
+/* The page under the home layout is bone, not the docs' lighter ground. */
+body:has(> .fc),
+body:has(.fc) {
+  background: #ecebe7;
+}

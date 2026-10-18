@@ -1,0 +1,16 @@
+{
+  "title": "fusionctl",
+  "pages": [
+    "index",
+    "installation",
+    "quickstart",
+    "agents",
+    "---Reference---",
+    "commands",
+    "scripting",
+    "verifying",
+    "---Background---",
+    "how-it-works",
+    "troubleshooting"
+  ]
+}

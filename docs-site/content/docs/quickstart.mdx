@@ -1,0 +1,140 @@
+---
+title: Quickstart
+description: Build the example L-bracket in a running Fusion, read it back as numbers, change one parameter and export it. Every output on this page is a real transcript.
+---
+
+This walkthrough builds `examples/bracket.py`, an L-bracket for FDM printing driven by seven user parameters. Every block of output below was copied from a terminal on Fusion 2705.1.30 (macOS, October 2026); only the colours were removed.
+
+Get the script from the repository:
+
+```sh
+curl -O https://raw.githubusercontent.com/pieralukasz/fusionctl/main/examples/bracket.py
+```
+
+## Check the session
+
+```txt title="fusionctl ping"
+fusion       2705.1.30
+user         pieralukasz@gmail.com
+document     Untitled
+design       parametric
+units        mm
+orientation  Z-up
+bridge       0.1.0
+```
+
+Read `orientation` first. The bracket script assumes a **Z-up** document: the base lies on the XY plane and the wall rises along +Z. On a Y-up install the floor is XZ, and the script would build the part lying on its side.
+
+## Build the bracket
+
+```sh
+fusionctl new
+fusionctl run bracket.py --atomic
+```
+
+`new` opens a parametric design in millimetres. `run` sends the file to Fusion and prints what the script printed, then the `result` variable as JSON. The script ends with `result = {"bend_edges": bend.count, "bed_edges": bed.count}`:
+
+```json title="fusionctl run bracket.py --atomic"
+{
+  "bend_edges": 1,
+  "bed_edges": 4
+}
+```
+
+One edge got the bend fillet and four edges on the bed got the chamfer, which is what the script intended. `--atomic` would have deleted the timeline items the script added if it had failed; see [Verifying a part](/docs/verifying#when-a-script-fails).
+
+## Read it back
+
+The timeline: seven features, all `ok`.
+
+```txt title="fusionctl timeline"
+#  feature       type            health       message
+0  L profile     Sketch          ok
+1  Bracket body  ExtrudeFeature  ok
+2  Hole points   Sketch          ok
+3  Base holes    HoleFeature     ok
+4  Wall hole     HoleFeature     ok
+5  Bend fillet   FilletFeature   ok
+6  Bed chamfer   ChamferFeature  ok
+```
+
+The body, in world coordinates and millimetres:
+
+```txt title="fusionctl bodies"
+body     where  solid  volume mm³  size mm       min mm       faces
+Bracket  root   yes    6168.75     40 x 24 x 30  0 x -12 x 0     16
+```
+
+40 mm long, 24 mm wide, 30 mm tall, centred on Y, sitting on the bed at z = 0. The parameters that drive it:
+
+```txt title="fusionctl params"
+name         expression  unit  kind
+length       40 mm       mm    user
+height       30 mm       mm    user
+width        24 mm       mm    user
+thick        4 mm        mm    user
+hole_d       4.5 mm      mm    user
+bend_r       3 mm        mm    user
+bed_chamfer  0.6 mm      mm    user
+```
+
+## Look at it
+
+```sh
+fusionctl screenshot bracket-iso.png --view iso --size 1600x1200
+fusionctl screenshot bracket-front.png --view front --size 1600x1200
+fusionctl screenshot bracket-top.png --view top --size 1600x1200
+fusionctl screenshot bracket-iso-bottom.png --view iso-bottom --size 1600x1200
+```
+
+Each named view fits the model before saving.
+
+<Shots>
+  <Shot src="/shots/bracket-iso.png" alt="The bracket in the isometric view" caption={<code>--view iso</code>} />
+  <Shot src="/shots/bracket-front.png" alt="The bracket from the front: an L profile with a rounded inner corner" caption={<code>--view front</code>} />
+  <Shot src="/shots/bracket-top.png" alt="The bracket from above: the base with two holes and the fillet line along the wall" caption={<code>--view top</code>} />
+  <Shot src="/shots/bracket-iso-bottom.png" alt="The bracket from below, showing the underside of the base" caption={<code>--view iso-bottom</code>} />
+</Shots>
+
+The front view shows the L profile with the 3 mm bend fillet; the top view shows the two base holes at the same X, a quarter of the width either side of the centre line.
+
+## Change a parameter
+
+```sh
+fusionctl params --set length=55mm hole_d=5.5mm
+```
+
+The timeline regenerates. The base holes are dimensioned with the expression `thick + (length - thick) / 2`, so they move with the length, from x = 22 mm to x = 29.5 mm. All three holes grow from M4 to M5 clearance.
+
+```txt title="fusionctl bodies"
+body     where  solid  volume mm³  size mm       min mm       faces
+Bracket  root   yes    7509.1      55 x 24 x 30  0 x -12 x 0     16
+```
+
+<Shot
+  src="/shots/bracket-iso-55.png"
+  alt="The same bracket with a longer base after the parameter change"
+  caption={<>After <code>params --set length=55mm hole_d=5.5mm</code>, <code>--view iso</code>.</>}
+/>
+
+Same face count, longer bounding box, larger volume: the change did what it should and nothing else.
+
+## Check and export
+
+```txt title="fusionctl interference"
+No interference between 1 solid body.
+```
+
+With a single body there is nothing to collide; the command earns its keep on assemblies.
+
+```sh
+fusionctl export bracket.step   # the source of truth
+fusionctl export bracket.3mf    # for the slicer
+```
+
+The format follows the extension: `.step` (or `.stp`), `.stl`, `.3mf` or `.f3d`. The files exported from this session, at the 40 mm length, are here: [bracket.step](https://fusionctl.lucaspiera.com/files/bracket.step) and [bracket.3mf](https://fusionctl.lucaspiera.com/files/bracket.3mf).
+
+## Next
+
+- [Scripting in Fusion](/docs/scripting) explains the globals, the units and the sketch-plane axes the script relies on.
+- [Verifying a part](/docs/verifying) turns the checks above into a routine.

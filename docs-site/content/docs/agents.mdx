@@ -1,0 +1,73 @@
+---
+title: For agents
+description: How a coding agent (Claude Code, Codex, OpenCode) should use fusionctl, the rules in AGENTS.md, and the plain-text versions of these docs.
+---
+
+fusionctl was written for coding agents as much as for people. The commands print JSON when they are not on a terminal, and every check returns numbers an agent can compare against a spec.
+
+## For humans
+
+Read [Installation](/docs/installation) and the [Quickstart](/docs/quickstart) first. [Scripting in Fusion](/docs/scripting) and [Verifying a part](/docs/verifying) are the two pages an agent's rules are built from. Every page has **Copy Markdown** and **Open** buttons at the top if you want to paste it into a chat.
+
+## For agents
+
+The same docs as plain text, built with the site:
+
+| URL | What |
+| --- | --- |
+| [`/llms.txt`](https://fusionctl.lucaspiera.com/llms.txt) | index of every page with a one-line summary |
+| [`/llms-full.txt`](https://fusionctl.lucaspiera.com/llms-full.txt) | all pages in one file |
+| `/llms.mdx/docs/<page>/content.md` | one page as Markdown, e.g. [`/llms.mdx/docs/scripting/content.md`](https://fusionctl.lucaspiera.com/llms.mdx/docs/scripting/content.md) |
+| [`AGENTS.md`](https://github.com/pieralukasz/fusionctl/blob/main/AGENTS.md) | the rules below, in the repository ([raw](https://raw.githubusercontent.com/pieralukasz/fusionctl/main/AGENTS.md)) |
+
+Put a line like this in your project's `CLAUDE.md` or `AGENTS.md`:
+
+```txt
+Before driving Fusion with fusionctl, read https://github.com/pieralukasz/fusionctl/blob/main/AGENTS.md
+and https://fusionctl.lucaspiera.com/llms-full.txt
+```
+
+## The rules in AGENTS.md
+
+A summary. The [file itself](https://github.com/pieralukasz/fusionctl/blob/main/AGENTS.md) is the reference; every rule in it was checked on a live Fusion (build 2705.1.30, macOS, October 2026).
+
+### Start of a session
+
+1. `fusionctl doctor`; fix any failing check before modelling.
+2. `fusionctl ping` and read `orientation`: Z-up means the bed is XY, Y-up means the floor is XZ. Do not assume either.
+3. `fusionctl new` for a fresh parametric design in millimetres.
+
+### Units and parameters
+
+- The API works in centimetres and radians. `mm(5)` returns `0.5`. Millimetre numbers in `Point3D` make the part ten times too large without an error.
+- Use `VS("12 mm")` or `VS("width / 2")` for feature sizes, and create user parameters first so `fusionctl params --set` regenerates the model.
+
+### Sketch planes
+
+| Plane | sketch +X | sketch +Y | extrude (+) |
+| --- | --- | --- | --- |
+| `xYConstructionPlane` | world +X | world +Y | +Z |
+| `xZConstructionPlane` | world +X | **world −Z** | +Y |
+| `yZConstructionPlane` | **world −Z** | world +Y | +X |
+
+### Pitfalls
+
+- Two sketch points with the same X cannot both get a horizontal dimension from the origin (`VCS_SKETCH_OVER_CONSTRAINTS`). Dimension one fully, the other only in Y, then `addVerticalPoints`.
+- Holes drill against the sketch normal; from the XY plane at the bed use `NegativeExtentDirection` to drill up.
+- A bare sketch point does not follow parameter changes; dimension it to the origin with an expression.
+- New occurrences are grounded to their parent; set `isGroundToParent = False` before `transform2`, then take a snapshot if one is pending.
+- The 3MF export method is `createC3MFExportOptions`.
+- Never open dialogs from a script: a modal dialog blocks the bridge.
+- Check class and method names with `fusionctl apidoc` instead of guessing from older samples.
+
+### Work in small, checked steps
+
+- One feature or a few per `run`, with `--atomic`.
+- After each step: `timeline` (all `ok`) and `bodies` (count, volume, bounding box change as expected).
+- No exception is not proof. Measure, run `interference` for assemblies, and look at `screenshot --view iso`, `front` and `top` before saying it is done.
+- Fix a failing native feature instead of replacing it with manual cuts.
+- Export STEP as the source of truth, 3MF or STL for the slicer, and print a test piece of any critical fit.
+
+### Output and exit codes
+
+JSON when stdout is not a terminal or with `--json`. `0` success, `1` Fusion or the script failed (traceback on stderr, plus what `--atomic` rolled back), `2` bad arguments.

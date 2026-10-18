@@ -1,0 +1,247 @@
+---
+title: Commands
+description: Every fusionctl command with its usage line, what it prints and the options it takes. Usage lines are copied from fusionctl <command> --help.
+---
+
+```txt title="fusionctl --help"
+Usage: fusionctl <command> [options] [--json]
+```
+
+Every command accepts `--json` and `--help`. Output is a table or plain text on a terminal, and JSON when stdout is not a terminal (piped, redirected, called from an agent) or with `--json`.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | success |
+| `1` | Fusion or the script failed; the script's traceback is on stderr, plus what `--atomic` rolled back |
+| `2` | bad arguments; the usage line is printed |
+
+| Group | Commands |
+| --- | --- |
+| [Session](#session) | `ping`, `doctor`, `install`, `reload` |
+| [Designs and scripts](#designs-and-scripts) | `new`, `exec`, `run`, `reset`, `undo`, `save` |
+| [Reading the model](#reading-the-model) | `timeline`, `bodies`, `params`, `interference` |
+| [Pictures and files](#pictures-and-files) | `screenshot`, `export` |
+| [API lookup](#api-lookup) | `apidoc` |
+
+## Session
+
+### ping
+
+```txt
+Usage: fusionctl ping
+```
+
+Fusion version, signed-in user, active document, units and model orientation (Y-up / Z-up). Also reports the version of the running add-in.
+
+```txt title="fusionctl ping"
+fusion       2705.1.30
+user         pieralukasz@gmail.com
+document     Untitled
+design       parametric
+units        mm
+orientation  Z-up
+bridge       0.1.0
+```
+
+### doctor
+
+```txt
+Usage: fusionctl doctor
+```
+
+Check the add-in install, the token and the live bridge, and say what to fix. Exits with `1` if any check fails.
+
+```txt title="fusionctl doctor"
+ok    add-in installed        v0.1.0
+ok    bridge reachable        Fusion 2705.1.30
+ok    running add-in version  v0.1.0
+ok    signed in               pieralukasz@gmail.com
+ok    orientation             Z-up (affects which plane is the floor)
+config: /Users/lukaszpiera/.config/fusionctl
+```
+
+### install
+
+```txt
+Usage: fusionctl install [--dir PATH]
+```
+
+Copy the FusionBridge add-in into Fusion's AddIns folder (it starts with Fusion). The add-in is embedded in the CLI, so no checkout is needed. `--dir` installs into another folder (a `FusionBridge` folder is created inside it).
+
+### reload
+
+```txt
+Usage: fusionctl reload
+```
+
+Reload `bridge_ops.py` inside Fusion after editing the add-in (no restart). Changes to `FusionBridge.py` itself need an add-in restart.
+
+## Designs and scripts
+
+### new
+
+```txt
+Usage: fusionctl new
+```
+
+New parametric design in millimetres; clears the persistent exec globals.
+
+### exec
+
+```txt
+Usage: fusionctl exec 'PYTHON' [--atomic]
+```
+
+Run Python inside Fusion. Globals: `app ui design root adsk mm P V VS`. Set `result = ...` to return JSON. What the script prints comes first, then `result`. See [Scripting in Fusion](/docs/scripting).
+
+```sh
+fusionctl exec 'result = design.userParameters.count'
+```
+
+### run
+
+```txt
+Usage: fusionctl run FILE.py [--atomic]
+```
+
+Like exec, from a file. `--atomic` deletes the timeline items the script added if it fails. Tracebacks show the lines of your file.
+
+### reset
+
+```txt
+Usage: fusionctl reset
+```
+
+Forget the variables kept between exec/run calls. Variables a script defines stay available to the next `exec` or `run` until `reset` or `new`.
+
+### undo
+
+```txt
+Usage: fusionctl undo [N]
+```
+
+Undo the last N operations (default 1). It runs Fusion's own Undo command N times.
+
+### save
+
+```txt
+Usage: fusionctl save [--name NAME] [MESSAGE]
+```
+
+Save the document (new documents need `--name`; they go to the active project). `MESSAGE` becomes the version description.
+
+## Reading the model
+
+### timeline
+
+```txt
+Usage: fusionctl timeline
+```
+
+Every timeline feature with its health (ok / warning / error) and message. Suppressed features are marked. Direct-modelling designs have no timeline.
+
+```txt title="fusionctl timeline"
+#  feature       type            health       message
+0  L profile     Sketch          ok
+1  Bracket body  ExtrudeFeature  ok
+2  Hole points   Sketch          ok
+3  Base holes    HoleFeature     ok
+4  Wall hole     HoleFeature     ok
+5  Bend fillet   FilletFeature   ok
+6  Bed chamfer   ChamferFeature  ok
+```
+
+### bodies
+
+```txt
+Usage: fusionctl bodies
+```
+
+Bodies in world coordinates: volume (mm³), bounding box (mm), face count. Bodies inside occurrences are listed with the occurrence path in `where`, at their real position. The JSON output also has the surface area, edge and shell counts and visibility.
+
+```txt title="fusionctl bodies"
+body     where  solid  volume mm³  size mm       min mm       faces
+Bracket  root   yes    6168.75     40 x 24 x 30  0 x -12 x 0     16
+```
+
+### params
+
+```txt
+Usage: fusionctl params [--all] | params --set NAME=EXPR [NAME=EXPR ...]
+```
+
+List user parameters (`--all`: model parameters too), or set/create them with `--set`. A name that does not exist is created as a user parameter in millimetres. The model regenerates after a change.
+
+```txt title="fusionctl params"
+name         expression  unit  kind
+length       40 mm       mm    user
+height       30 mm       mm    user
+width        24 mm       mm    user
+thick        4 mm        mm    user
+hole_d       4.5 mm      mm    user
+bend_r       3 mm        mm    user
+bed_chamfer  0.6 mm      mm    user
+```
+
+```sh
+fusionctl params --set length=55mm hole_d=5.5mm
+```
+
+### interference
+
+```txt
+Usage: fusionctl interference
+```
+
+Pairwise interference of all visible solid bodies. Zero overlap does not prove a fit: measure gaps too. Coincident faces do not count as interference.
+
+```txt title="fusionctl interference"
+No interference between 1 solid body.
+```
+
+## Pictures and files
+
+### screenshot
+
+```txt
+Usage: fusionctl screenshot OUT.png [--view iso|iso-bottom|front|back|top|bottom|left|right] [--size 1280x960]
+```
+
+Save the viewport as PNG, optionally from a named view (fits the model first). Without `--view` the current camera is kept and the model is fitted.
+
+<Shots>
+  <Shot src="/shots/bracket-iso.png" alt="The bracket in the isometric view" caption={<code>--view iso</code>} />
+  <Shot src="/shots/bracket-iso-bottom.png" alt="The bracket from below" caption={<code>--view iso-bottom</code>} />
+</Shots>
+
+### export
+
+```txt
+Usage: fusionctl export OUT.step|.stl|.3mf|.f3d
+```
+
+Export the whole design; the format follows the extension. `.stp` also works for STEP. STL is written with high mesh refinement. Prints the path and the size; an empty file counts as a failure.
+
+## API lookup
+
+### apidoc
+
+```txt
+Usage: fusionctl apidoc TERM [--kind class|member|text|all] [--limit N]
+```
+
+Search the live adsk API of this Fusion build, e.g. `ExtrudeFeatures.addSimple`. Narrow a search with `Class.member` or `fusion.Class`; `--kind text` searches the docstrings. The search is adapted from Autodesk's [FusionMCPSample](https://github.com/AutodeskFusion360/FusionMCPSample) (MIT).
+
+```txt title="fusionctl apidoc ExtrudeFeatures.addSimple"
+adsk.fusion.ExtrudeFeatures.addSimple(profile: Base, distance: ValueInput, operation: FeatureOperations) -> adsk.fusion.ExtrudeFeature
+  Creates a basic extrusion that goes from the profile plane the specified distance.
+  profile : The profile argument can be a single Profile, a single planar face, a single SketchText object,
+  or an ObjectCollection consisting of multiple profiles, planar faces, and sketch texts.
+  When an ObjectCollection is used all of the profiles, faces, and sketch texts must be co-planar.
+  This method can only be used to create solid extrusions. To create a surface extrusion you need
+  to use the add method.
+  distance : ValueInput object that defines the extrude distance. A positive value extrudes in the positive direction
+  of the sketch plane and negative value is in the opposite direction.
+  operation : The feature operation to perform.
+  Returns the newly created ExtrudeFeature or null if the creation failed.
+```
