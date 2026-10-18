@@ -1,0 +1,13 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "addin",
+  "id": "8f3c2a61-4b7e-4c55-9d0e-fb1d2c7a9e10",
+  "author": "Lucas Piera",
+  "description": {
+    "": "Local bridge for the fusionctl CLI (127.0.0.1 + token)."
+  },
+  "version": "0.1.0",
+  "runOnStartup": true,
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}
