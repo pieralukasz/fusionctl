@@ -1,4 +1,5 @@
-/** Real terminal transcripts from Fusion 2705.1.30 on macOS (October 2026), ANSI colours stripped. Do not edit by hand. */
+/** Real terminal transcripts from Fusion 2705.1.30 on macOS (October 2026), ANSI colours stripped.
+ * Lines with the account (ping, doctor) and the config path (doctor) are omitted. Do not edit by hand. */
 export const transcripts = {
   run: '{\n  "bend_edges": 1,\n  "bed_edges": 4\n}',
   timeline:
@@ -9,9 +10,9 @@ export const transcripts = {
     "body     where  solid  volume mm³  size mm       min mm       faces\nBracket  root   yes    7509.1      55 x 24 x 30  0 x -12 x 0     16",
   params:
     "name         expression  unit  kind\nlength       40 mm       mm    user\nheight       30 mm       mm    user\nwidth        24 mm       mm    user\nthick        4 mm        mm    user\nhole_d       4.5 mm      mm    user\nbend_r       3 mm        mm    user\nbed_chamfer  0.6 mm      mm    user",
-  ping: "fusion       2705.1.30\nuser         pieralukasz@gmail.com\ndocument     Untitled\ndesign       parametric\nunits        mm\norientation  Z-up\nbridge       0.1.0",
+  ping: "fusion       2705.1.30\ndocument     Untitled\ndesign       parametric\nunits        mm\norientation  Z-up\nbridge       0.1.0",
   doctor:
-    "ok    add-in installed        v0.1.0\nok    bridge reachable        Fusion 2705.1.30\nok    running add-in version  v0.1.0\nok    signed in               pieralukasz@gmail.com\nok    orientation             Z-up (affects which plane is the floor)\nconfig: /Users/lukaszpiera/.config/fusionctl",
+    "ok    add-in installed        v0.1.0\nok    bridge reachable        Fusion 2705.1.30\nok    running add-in version  v0.1.0\nok    orientation             Z-up (affects which plane is the floor)",
   interference: "No interference between 1 solid body.",
   apidoc:
     "adsk.fusion.ExtrudeFeatures.addSimple(profile: Base, distance: ValueInput, operation: FeatureOperations) -> adsk.fusion.ExtrudeFeature\n  Creates a basic extrusion that goes from the profile plane the specified distance.\n  profile : The profile argument can be a single Profile, a single planar face, a single SketchText object,\n  or an ObjectCollection consisting of multiple profiles, planar faces, and sketch texts.\n  When an ObjectCollection is used all of the profiles, faces, and sketch texts must be co-planar.\n  This method can only be used to create solid extrusions. To create a surface extrusion you need\n  to use the add method.\n  distance : ValueInput object that defines the extrude distance. A positive value extrudes in the positive direction\n  of the sketch plane and negative value is in the opposite direction.\n  operation : The feature operation to perform.\n  Returns the newly created ExtrudeFeature or null if the creation failed.",

@@ -73,7 +73,8 @@ fusionctl ──HTTP + token──▶ FusionBridge (127.0.0.1) ──custom even
 | `apidoc TERM` | Searches the API of the installed Fusion build |
 | `screenshot OUT.png [--view iso\|front\|top\|...]` | Saves the viewport |
 | `export OUT.step\|.stl\|.3mf\|.f3d` | Exports the design |
-| `undo [N]`, `save [--name]`, `reload` | Undo, save, reload the add-in's operations |
+| `undo [N]` | Deletes the last N timeline items and lists them |
+| `save [--name]`, `reload` | Save, reload the add-in's operations |
 
 Output is a table on a terminal and JSON when piped or with `--json`. Exit codes: `0` success,
 `1` Fusion or the script failed, `2` bad arguments.

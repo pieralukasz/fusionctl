@@ -1,6 +1,6 @@
 {
 	"name": "fusionctl",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Drive a running Autodesk Fusion session from the terminal: for humans and coding agents.",
 	"license": "MIT",
 	"author": "Lucas Piera",

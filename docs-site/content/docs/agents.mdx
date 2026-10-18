@@ -68,6 +68,10 @@ What it read back along the way:
 
 The scripts are in [`examples/bolt`](https://github.com/pieralukasz/fusionctl/tree/main/examples/bolt). The exports: [bolt.step](https://fusionctl.lucaspiera.com/files/bolt.step) and [bolt.3mf](https://fusionctl.lucaspiera.com/files/bolt.3mf).
 
+### A second session: a wristwatch
+
+The home page also replays a larger session from the same day: an agent built an analog wristwatch with 32 commands, all exiting `0`, and 15 scripts in [`examples/watch`](https://github.com/pieralukasz/fusionctl/tree/main/examples/watch). It has 11 components and 14 bodies, 8 rigid joints and 3 revolute joints for the hands, set to 10:10:30. After each step it read `bodies` and `timeline`; at the end `fusionctl interference` found no interference between the 14 bodies, also after `params --set case_d=36mm` regenerated the whole watch. Then it turned the hands through one hour on their joints. [Assemblies and joints](/docs/assemblies) walks through the code. The exports: [watch.step](https://fusionctl.lucaspiera.com/files/watch.step) and [watch.3mf](https://fusionctl.lucaspiera.com/files/watch.3mf).
+
 ## The rules in AGENTS.md
 
 A summary. The [file itself](https://github.com/pieralukasz/fusionctl/blob/main/AGENTS.md) is the reference; every rule in it was checked on a live Fusion (build 2705.1.30, macOS, October 2026).

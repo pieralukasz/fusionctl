@@ -7,7 +7,10 @@ import {
   Reveal,
 } from "@/components/home/interactive";
 import { HeroShell, SessionReplay } from "@/components/home/replay";
+import { bolt, watch } from "@/components/home/sessions";
 import { agentsUrl, asset, authorUrl, repoUrl } from "@/lib/shared";
+
+const watchScripts = `${repoUrl}/tree/main/examples/watch`;
 
 /** The seven features the bolt session added, as `fusionctl timeline` printed them. */
 const timeline = [
@@ -288,7 +291,18 @@ export default function Home() {
             session that built it. The stripe fills as the replay adds each feature. */}
         <HeroShell labelledBy="fc-hero-title">
           <div className="fc-stage">
-            <SessionReplay />
+            <SessionReplay
+              {...bolt}
+              variant="hero"
+              label="Replay of a recorded session: an agent builds an M8 bolt with fusionctl"
+              title="the agent's terminal, Fusion 2705.1.30, 18 Oct 2026"
+              ask={
+                <>
+                  <span>The request:</span> “M8 x 20 hex bolt, modelled thread,
+                  ready to print.”
+                </>
+              }
+            />
           </div>
           <div className="fc-card">
             <ol className="fc-stripe" aria-label="The bolt's timeline">
@@ -353,6 +367,53 @@ export default function Home() {
               </p>
             </div>
           ))}
+        </section>
+
+        {/* The watch: a second, larger replay. Build, assemble and check, then the
+            hands turned through an hour by the revolute joints. */}
+        <section
+          className="fc-watch"
+          aria-labelledby="fc-watch-title"
+          data-reveal-group
+        >
+          <div className="fc-watch-head">
+            <h2 id="fc-watch-title" className="fc-h2" data-reveal>
+              an agent builds a watch
+            </h2>
+            <div className="fc-watch-text" data-reveal>
+              <p>
+                It joins parts too. A coding agent built this wristwatch in a
+                live Fusion with nothing but fusionctl: 15 scripts, 11
+                components, 8 rigid joints and 3 revolute ones that turn the
+                hands. Then it changed the case to 36 mm, checked again, and
+                drove the hands through an hour.
+              </p>
+              <p className="fc-watch-links">
+                <Link href="/docs/assemblies">Assemblies and joints</Link>
+                <a href={watchScripts}>The 15 scripts</a>
+                <a href={asset("/files/watch.step")} download>
+                  watch.step
+                </a>
+                <a href={asset("/files/watch.3mf")} download>
+                  watch.3mf
+                </a>
+              </p>
+            </div>
+          </div>
+          <div className="fc-watch-stage">
+            <SessionReplay
+              {...watch}
+              variant="wide"
+              label="Replay of a recorded session: an agent builds a wristwatch with fusionctl"
+              title="the agent's terminal, Fusion 2705.1.30, 18 Oct 2026"
+              ask={
+                <>
+                  <span>The brief:</span> “a complete, simple analog wristwatch
+                  … Set the hands to 10:10:30 at the end.”
+                </>
+              }
+            />
+          </div>
         </section>
 
         {/* Showcase: the one live thing. */}
@@ -547,6 +608,7 @@ export default function Home() {
             <p>Guides</p>
             <Link href="/docs/scripting">Scripting in Fusion</Link>
             <Link href="/docs/verifying">Verifying a part</Link>
+            <Link href="/docs/assemblies">Assemblies and joints</Link>
             <Link href="/docs/how-it-works">How it works</Link>
             <Link href="/docs/mcp">fusionctl and MCP</Link>
             <Link href="/docs/troubleshooting">Troubleshooting</Link>
@@ -574,6 +636,9 @@ export default function Home() {
             </a>
             <a href={asset("/files/bolt.3mf")} download>
               bolt.3mf
+            </a>
+            <a href={asset("/files/watch.step")} download>
+              watch.step
             </a>
           </nav>
           <div className="fc-foot-contact">

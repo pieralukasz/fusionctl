@@ -52,15 +52,13 @@ On its first start the add-in creates a random token in `~/.config/fusionctl/tok
 fusionctl doctor
 ```
 
-On a working install every line starts with `ok`:
+On a working install every line starts with `ok`. This was recorded with version 0.1.0 (the current release is 0.2.0), and the sign-in line is left out:
 
 ```txt title="fusionctl doctor"
 ok    add-in installed        v0.1.0
 ok    bridge reachable        Fusion 2705.1.30
 ok    running add-in version  v0.1.0
-ok    signed in               pieralukasz@gmail.com
 ok    orientation             Z-up (affects which plane is the floor)
-config: /Users/lukaszpiera/.config/fusionctl
 ```
 
 If a line says `FAIL`, its message says what to do. [Troubleshooting](/docs/troubleshooting) lists each case.

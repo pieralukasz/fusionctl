@@ -84,6 +84,16 @@ export async function call<T = unknown>(
 		)
 	}
 	if (!reply.ok) {
+		// Bridge operations raise RuntimeError with a message meant for the user; the traceback
+		// through the add-in's own files is noise, so keep it only for other exception types.
+		const last = reply.error.trimEnd().split('\n').at(-1) ?? ''
+		const own = /^RuntimeError: (.+)$/.exec(last)
+		if (
+			own?.[1] &&
+			/bridge_ops\.py", line \d+, in op_\w+\n[^\n]*raise RuntimeError/.test(reply.error)
+		) {
+			throw new CliError(`${req.op}: ${own[1]}`)
+		}
 		throw new CliError(`Fusion raised an error (${req.op}).`, reply.error)
 	}
 	return reply.data as T

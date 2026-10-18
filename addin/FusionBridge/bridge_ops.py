@@ -13,7 +13,7 @@ import os
 import re
 from types import FunctionType, ModuleType
 
-BRIDGE_VERSION = "0.1.0"  # keep in sync with package.json; `fusionctl doctor` compares them
+BRIDGE_VERSION = "0.2.0"  # keep in sync with package.json; `fusionctl doctor` compares them
 
 
 def _design(app):
@@ -181,8 +181,10 @@ def op_params(app, session, req):
                 p.expression = expr
             out[name] = d.allParameters.itemByName(name).expression
         return {"set": out}
+    um = d.unitsManager
     return [
         {"name": p.name, "expression": p.expression, "value": p.value, "unit": p.unit,
+         "display": um.formatInternalValue(p.value, p.unit, True) if p.unit else str(round(p.value, 6)),
          "user": p.objectType.endswith("UserParameter")}
         for p in d.allParameters
     ]
@@ -251,10 +253,28 @@ def op_interference(app, session, req):
 
 
 def op_undo(app, session, req):
+    """Delete the last N timeline items. Fusion's UndoCommand does not undo API edits made from
+    the bridge's custom event (verified on 2705.1.30: the command 'succeeds' and nothing changes),
+    so this works on the timeline directly and reports exactly what it removed."""
+    _end_active_command(app)
+    d = _design(app)
+    if d is None or d.designType != adsk.fusion.DesignTypes.ParametricDesignType:
+        raise RuntimeError("undo needs a parametric design (it removes timeline items)")
     n = int(req.get("n", 1))
-    for _ in range(n):
-        app.userInterface.commandDefinitions.itemById("UndoCommand").execute()
-    return {"undone": n}
+    tl = d.timeline
+    if tl.markerPosition < tl.count:
+        raise RuntimeError("the timeline marker is not at the end; move it to the end first")
+    if n > tl.count:
+        raise RuntimeError("only %d timeline item(s) exist" % tl.count)
+    removed = []
+    for i in range(tl.count - 1, tl.count - 1 - n, -1):
+        it = tl.item(i)
+        removed.append(it.name)
+        ent = it.entity
+        if ent is None or not ent.deleteMe():
+            raise RuntimeError("could not delete %r; removed so far: %s" % (it.name, removed[:-1]))
+    app.activeViewport.refresh()
+    return {"removed": removed, "timeline_count": tl.count}
 
 
 def op_save(app, session, req):

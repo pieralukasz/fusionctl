@@ -12,146 +12,61 @@ import {
   useState,
 } from "react";
 import { asset } from "@/lib/shared";
-import { session } from "./session";
 
 /* ------------------------------------------------------------------ */
-/* The hero: a replay of the recorded M8 bolt session. Commands and    */
-/* output are the real transcripts (session.ts); the step labels are   */
-/* ours. Frames are Fusion viewport captures from the same camera.     */
+/* A replay of a recorded fusionctl session. Commands and output are   */
+/* the real transcripts (passed in as data, see sessions.ts); step     */
+/* labels and phase names are ours. Frames are Fusion viewport         */
+/* captures from one fixed camera, shown after the command they        */
+/* followed. Used twice on the home page: the bolt in the hero and the */
+/* watch further down.                                                 */
 /* ------------------------------------------------------------------ */
 
-type Cmd = {
+export type ReplayCmd = {
   cmd: string;
   out: string;
+  /** Output lines omitted from the transcript: after `at` lines, `lines` of them. */
+  gap?: { readonly at: number; readonly lines: number };
+  gapNote?: string;
   /** Capture to show once this command's output is printed. */
   frame?: number;
-  /** Timeline items that exist once this command's output is printed. */
+  /** Timeline items that exist once this command's output is printed (hero stripe). */
   built?: number;
+  /** A result worth stopping on: highlighted in the log and over the viewport. */
+  flag?: boolean;
+  /** This command drove the flipbook frames; they play once its output is printed. */
+  flip?: boolean;
 };
 
-type Step = { label: string; cmds: Cmd[] };
+export type ReplayStep = { label: string; phase?: string; cmds: ReplayCmd[] };
 
-const frames = [
-  {
-    file: "/session/frame-0.webp",
-    alt: "Fusion's viewport with an empty new design",
-  },
-  {
-    file: "/session/frame-1.webp",
-    alt: "Fusion's viewport: the hexagonal head of the bolt on the grid",
-  },
-  {
-    file: "/session/frame-2.webp",
-    alt: "Fusion's viewport: the 8 mm shank standing on the hex head",
-  },
-  {
-    file: "/session/frame-3.webp",
-    alt: "Fusion's viewport: the shank with a chamfer on its tip",
-  },
-  {
-    file: "/session/frame-4.webp",
-    alt: "Fusion's viewport: the bolt with a modelled M8 thread on the shank",
-  },
-  {
-    file: "/session/bolt-iso.webp",
-    alt: "The finished M8 bolt, saved with fusionctl screenshot --view iso",
-  },
-] as const;
+export type ReplayData = {
+  steps: ReplayStep[];
+  frames: { file: string; alt: string }[];
+  flip?: {
+    frames: { file: string; time: string }[];
+    /** Prefix of each flipbook frame's alt text; the time follows. */
+    alt: string;
+    /** Milliseconds per frame. */
+    interval: number;
+  };
+};
 
-const s = session;
-
-const steps: Step[] = [
-  {
-    label: "connect",
-    cmds: [s["01-ping"], { ...s["02-new"], frame: 0, built: 0 }],
-  },
-  { label: "parameters", cmds: [s["03-params"]] },
-  {
-    label: "head",
-    cmds: [{ ...s["04-head"], frame: 1, built: 2 }, s["04b-bodies"]],
-  },
-  {
-    label: "shank",
-    cmds: [{ ...s["05-shank"], frame: 2, built: 5 }, s["05b-bodies"]],
-  },
-  { label: "tip chamfer", cmds: [{ ...s["06-tip"], frame: 3, built: 6 }] },
-  { label: "thread", cmds: [{ ...s["07-thread"], frame: 4, built: 7 }] },
-  { label: "check", cmds: [s["08-timeline"], s["09-bodies"]] },
-  {
-    label: "export",
-    cmds: [{ ...s["10-shot"], frame: 5 }, s["11-export"], s["12-step"]],
-  },
-];
-
-const last = steps.length - 1;
+type Props = ReplayData & {
+  /** Accessible name of the replay. */
+  label: string;
+  /** The terminal's title line. */
+  title: string;
+  ask?: ReactNode;
+  variant: "hero" | "wide";
+};
 
 /** Where the replay is: which command of which step, how much of it is typed. */
 type Pos = { step: number; cmd: number; chars: number; out: boolean };
 
 const start: Pos = { step: 0, cmd: 0, chars: 0, out: false };
 
-function stepDone(step: number): Pos {
-  const cmds = steps[step]?.cmds ?? [];
-  const c = cmds.length - 1;
-  return { step, cmd: c, chars: cmds[c]?.cmd.length ?? 0, out: true };
-}
-
-const end = stepDone(last);
-
-function isDone(p: Pos) {
-  const cmds = steps[p.step]?.cmds ?? [];
-  return p.cmd === cmds.length - 1 && p.out;
-}
-
-/** Every command whose output has been printed at `p`, in order. */
-function printed(p: Pos): Cmd[] {
-  const list: Cmd[] = [];
-  for (let i = 0; i <= p.step; i++) {
-    const cmds = steps[i]?.cmds ?? [];
-    for (let j = 0; j < cmds.length; j++) {
-      const c = cmds[j];
-      if (!c) continue;
-      if (i < p.step || j < p.cmd || (j === p.cmd && p.out)) list.push(c);
-    }
-  }
-  return list;
-}
-
-function frameAt(p: Pos) {
-  let f = -1;
-  for (const c of printed(p)) if (c.frame !== undefined) f = c.frame;
-  return f;
-}
-
-function builtAt(p: Pos) {
-  let b = 0;
-  for (const c of printed(p)) if (c.built !== undefined) b = c.built;
-  return b;
-}
-
-/** The next position and how long to wait before it. */
-function advance(p: Pos): [Pos, number] {
-  const cmds = steps[p.step]?.cmds ?? [];
-  const c = cmds[p.cmd];
-  if (!c) return [start, 400];
-  if (p.chars < c.cmd.length) {
-    // Typing: a little uneven, like a person or an agent pasting in bursts.
-    const ch = c.cmd.charCodeAt(p.chars);
-    return [{ ...p, chars: p.chars + 1 }, 18 + (ch % 4) * 7];
-  }
-  if (!p.out) return [{ ...p, out: true }, 380];
-  if (p.cmd < cmds.length - 1) {
-    const lines = c.out.split("\n").length;
-    return [
-      { step: p.step, cmd: p.cmd + 1, chars: 0, out: false },
-      Math.min(700 + lines * 160, 2200),
-    ];
-  }
-  if (p.step < last) return [{ ...start, step: p.step + 1 }, 2300];
-  return [start, 5200];
-}
-
-/* The hero card's timeline stripe follows the replay through this. */
+/* The hero card's timeline stripe follows the bolt replay through this. */
 
 const BuiltContext = createContext<(n: number | undefined) => void>(() => {});
 
@@ -176,33 +91,103 @@ export function HeroShell({
   );
 }
 
-export function SessionReplay() {
+export function SessionReplay({
+  steps,
+  frames,
+  flip,
+  label,
+  title,
+  ask,
+  variant,
+}: Props) {
+  const last = steps.length - 1;
+  const flipLast = (flip?.frames.length ?? 1) - 1;
+
+  const stepDone = useCallback(
+    (step: number): Pos => {
+      const cmds = steps[step]?.cmds ?? [];
+      const c = cmds.length - 1;
+      return { step, cmd: c, chars: cmds[c]?.cmd.length ?? 0, out: true };
+    },
+    [steps],
+  );
+
+  const isDone = (p: Pos) =>
+    p.cmd === (steps[p.step]?.cmds.length ?? 0) - 1 && p.out;
+
+  /** Every command whose output has been printed at `p`, in order. */
+  const printed = (p: Pos): ReplayCmd[] => {
+    const list: ReplayCmd[] = [];
+    for (let i = 0; i <= p.step; i++) {
+      const cmds = steps[i]?.cmds ?? [];
+      for (let j = 0; j < cmds.length; j++) {
+        const c = cmds[j];
+        if (!c) continue;
+        if (i < p.step || j < p.cmd || (j === p.cmd && p.out)) list.push(c);
+      }
+    }
+    return list;
+  };
+
+  /** The next position and how long to wait before it. */
+  const advance = (p: Pos): [Pos, number] => {
+    const cmds = steps[p.step]?.cmds ?? [];
+    const c = cmds[p.cmd];
+    if (!c) return [start, 400];
+    if (p.chars < c.cmd.length) {
+      // Typing: a little uneven, like a person or an agent pasting in bursts.
+      const ch = c.cmd.charCodeAt(p.chars);
+      return [{ ...p, chars: p.chars + 1 }, 8 + (ch % 4) * 3];
+    }
+    if (!p.out) return [{ ...p, out: true }, 180];
+    if (p.cmd < cmds.length - 1) {
+      const lines = c.out.split("\n").length;
+      return [
+        { step: p.step, cmd: p.cmd + 1, chars: 0, out: false },
+        Math.min(350 + lines * 70, c.flag ? 1300 : 1000),
+      ];
+    }
+    if (p.step < last) return [{ ...start, step: p.step + 1 }, 1100];
+    return [start, 3000];
+  };
+
   // The server renders the finished session, so the page reads in full without script.
-  const [pos, setPos] = useState<Pos>(end);
+  const [pos, setPos] = useState<Pos>(() => stepDone(last));
+  const [tick, setTick] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [reduced, setReduced] = useState(false);
-  const [visible, setVisible] = useState(true);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
   const termRef = useRef<HTMLPreElement>(null);
   const setBuilt = useContext(BuiltContext);
 
-  // Motion allowed: start from the empty terminal and play. Reduced: stay on the
-  // finished session and let the visitor step through it.
+  // Motion allowed: once the replay comes near the screen, empty the terminal and play.
+  // Reduced: stay on the finished session and let the visitor step through it.
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches) {
+    const el = rootRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setReduced(true);
       return;
     }
-    setPos(start);
-    setPlaying(true);
+    const arm = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) return;
+        arm.disconnect();
+        setPos(start);
+        setPlaying(true);
+      },
+      { rootMargin: "0px 0px 15% 0px" },
+    );
+    arm.observe(el);
+    return () => arm.disconnect();
   }, []);
 
   // Only run while on screen and while the tab is visible.
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    let onScreen = true;
+    let onScreen = false;
     const update = () => setVisible(onScreen && !document.hidden);
     const io = new IntersectionObserver(
       ([e]) => {
@@ -219,23 +204,64 @@ export function SessionReplay() {
     };
   }, []);
 
+  // Load every frame once the replay is on screen, so the flipbook never plays
+  // half-loaded frames and a step never wipes in over an empty viewport.
+  useEffect(() => {
+    if (!visible) return;
+    for (const f of [...frames, ...(flip?.frames ?? [])]) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = asset(f.file);
+    }
+  }, [frames, flip, visible]);
+
+  const shown = printed(pos);
+  let frame = -1;
+  let flipping = false;
+  for (const c of shown) {
+    if (c.flip) flipping = true;
+    else if (c.frame !== undefined) {
+      frame = c.frame;
+      flipping = false;
+    }
+  }
+  let built = 0;
+  for (const c of shown) if (c.built !== undefined) built = c.built;
+  const current = steps[pos.step] ?? steps[0];
+  const cmds = current?.cmds ?? [];
+  const now = pos.out ? cmds[pos.cmd] : undefined;
+  /** The flipbook's own command is the step's last, and it has printed. */
+  const atFlip = Boolean(flip && isDone(pos) && cmds[cmds.length - 1]?.flip);
+
+  // Entering the flipbook from the previous step starts it at its first frame.
+  const flipOn = flipping ? "on" : "off";
+  useEffect(() => {
+    if (flipOn === "on") setTick(0);
+  }, [flipOn]);
+
   // The clock.
   useEffect(() => {
     if (!playing || !visible) return;
     let next: Pos;
     let wait: number;
     if (reduced) {
-      // Reduced motion, played on request: whole steps, no typing.
+      // Reduced motion, played on request: whole steps, no typing, no flipbook.
       next = pos.step < last ? stepDone(pos.step + 1) : stepDone(0);
-      wait = 3600;
+      wait = 1800;
+    } else if (atFlip && flip && tick < flipLast) {
+      // The hands turn one frame at a steady rate, then the session moves on.
+      const t = window.setTimeout(() => setTick(tick + 1), flip.interval);
+      return () => window.clearTimeout(t);
+    } else if (atFlip) {
+      next = pos.step < last ? { ...start, step: pos.step + 1 } : start;
+      wait = 900;
     } else {
       [next, wait] = advance(pos);
     }
     const t = window.setTimeout(() => setPos(next), wait);
     return () => window.clearTimeout(t);
-  }, [pos, playing, visible, reduced]);
+  });
 
-  const built = builtAt(pos);
   useEffect(() => {
     setBuilt(built);
   }, [built, setBuilt]);
@@ -248,19 +274,23 @@ export function SessionReplay() {
     if (el && logKey) el.scrollTop = el.scrollHeight;
   }, [logKey]);
 
-  const go = useCallback((step: number) => {
-    const i = Math.max(0, Math.min(last, step));
-    setPlaying(false);
-    setPos(stepDone(i));
-  }, []);
+  const go = useCallback(
+    (step: number) => {
+      const i = Math.max(0, Math.min(last, step));
+      setPlaying(false);
+      setPos(stepDone(i));
+      setTick(0);
+    },
+    [last, stepDone],
+  );
 
   const toggle = () => {
     if (playing) {
       setPlaying(false);
       return;
     }
-    // Resume: a finished step moves on to the next one.
-    if (isDone(pos)) {
+    // Resume: a finished step moves on to the next one, unless the hands are still turning.
+    if (isDone(pos) && !(atFlip && !reduced && tick < flipLast)) {
       if (reduced)
         setPos(pos.step < last ? stepDone(pos.step + 1) : stepDone(0));
       else setPos(pos.step < last ? { ...start, step: pos.step + 1 } : start);
@@ -275,10 +305,12 @@ export function SessionReplay() {
     const el = rootRef.current;
     if (!el) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLPreElement) return; // let the terminal scroll
-      const now = stepRef.current;
-      if (e.key === "ArrowRight") go(now + 1);
-      else if (e.key === "ArrowLeft") go(now - 1);
+      // let the terminal scroll and the clock slider move
+      if (e.target instanceof HTMLPreElement) return;
+      if (e.target instanceof HTMLInputElement) return;
+      const at = stepRef.current;
+      if (e.key === "ArrowRight") go(at + 1);
+      else if (e.key === "ArrowLeft") go(at - 1);
       else if (e.key === "Home") go(0);
       else if (e.key === "End") go(last);
       else return;
@@ -286,13 +318,12 @@ export function SessionReplay() {
     };
     el.addEventListener("keydown", onKey);
     return () => el.removeEventListener("keydown", onKey);
-  }, [go]);
+  }, [go, last]);
 
-  const frame = frameAt(pos);
-  const current = steps[pos.step] ?? steps[0];
-  const cmds = current?.cmds ?? [];
   const progress = isDone(pos)
-    ? 1
+    ? atFlip && !reduced && flip
+      ? 0.5 + (tick / flipLast) * 0.5
+      : 1
     : (pos.cmd +
         (pos.out ? 1 : (pos.chars / (cmds[pos.cmd]?.cmd.length || 1)) * 0.9)) /
       cmds.length;
@@ -314,7 +345,7 @@ export function SessionReplay() {
           {typed}
           {!out ? <span className="fc-caret" aria-hidden="true" /> : null}
           {"\n"}
-          {out ? `${c.out}\n` : null}
+          {out ? <Output c={c} /> : null}
         </span>,
       );
     }
@@ -328,11 +359,21 @@ export function SessionReplay() {
     );
   }
 
+  // The scrubber: one segment per step, grouped by phase when the session has phases.
+  const phases: { name?: string; from: number; to: number }[] = [];
+  steps.forEach((st, i) => {
+    const g = phases[phases.length - 1];
+    if (g && g.name === st.phase) g.to = i;
+    else phases.push({ name: st.phase, from: i, to: i });
+  });
+
+  const flipFrame = flip?.frames[tick];
+
   return (
     <section
-      className="fc-replay"
+      className={`fc-replay fc-replay-${variant}`}
       ref={rootRef}
-      aria-label="Replay of a recorded session: an agent builds an M8 bolt with fusionctl"
+      aria-label={label}
       data-playing={playing ? "" : undefined}
     >
       <div className="fc-crook">
@@ -374,34 +415,62 @@ export function SessionReplay() {
           </div>
         </div>
 
-        <ol className="fc-rp-steps" aria-label="Steps of the session">
-          {steps.map((st, i) => (
-            <li key={st.label}>
-              <button
-                type="button"
-                className={
-                  i < pos.step
-                    ? "is-done"
-                    : i === pos.step
-                      ? "is-on"
-                      : undefined
-                }
-                aria-current={i === pos.step ? "step" : undefined}
-                onClick={() => go(i)}
-                title={st.label}
-                style={
-                  i === pos.step
-                    ? ({ "--p": progress } as CSSProperties)
-                    : undefined
+        <div className="fc-rp-phases">
+          {phases.map((ph) => (
+            <div
+              key={ph.from}
+              className="fc-rp-phase"
+              style={{ flexGrow: ph.to - ph.from + 1 } as CSSProperties}
+            >
+              <ol
+                className="fc-rp-steps"
+                aria-label={
+                  ph.name ? `Steps: ${ph.name}` : "Steps of the session"
                 }
               >
-                <span className="fc-sr">{st.label}</span>
-              </button>
-            </li>
+                {steps.slice(ph.from, ph.to + 1).map((st, k) => {
+                  const i = ph.from + k;
+                  return (
+                    <li key={st.label}>
+                      <button
+                        type="button"
+                        className={
+                          i < pos.step
+                            ? "is-done"
+                            : i === pos.step
+                              ? "is-on"
+                              : undefined
+                        }
+                        aria-current={i === pos.step ? "step" : undefined}
+                        onClick={() => go(i)}
+                        title={st.label}
+                        style={
+                          i === pos.step
+                            ? ({ "--p": progress } as CSSProperties)
+                            : undefined
+                        }
+                      >
+                        <span className="fc-sr">{st.label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              {ph.name ? (
+                <p
+                  className={`fc-rp-phase-name${
+                    pos.step >= ph.from && pos.step <= ph.to ? " is-on" : ""
+                  }`}
+                  aria-hidden="true"
+                >
+                  {ph.name}
+                </p>
+              ) : null}
+            </div>
           ))}
-        </ol>
+        </div>
 
-        <div className="fc-rp-view">
+        <div className="fc-rp-view" data-flip={flipping ? "" : undefined}>
           {frames.map((f, i) => (
             // biome-ignore lint/performance/noImgElement: static export, real captures shown as-is
             <img
@@ -411,19 +480,75 @@ export function SessionReplay() {
               width={1200}
               height={900}
               decoding="async"
-              fetchPriority={i === 0 || i === 5 ? "high" : "auto"}
+              loading={
+                variant === "hero" || i === frames.length - 1
+                  ? undefined
+                  : "lazy"
+              }
+              fetchPriority={
+                variant === "hero" && (i === 0 || i === frames.length - 1)
+                  ? "high"
+                  : "auto"
+              }
               className={
                 i === frame ? "is-on" : i < frame ? "is-past" : undefined
               }
-              aria-hidden={i === frame ? undefined : true}
+              aria-hidden={i === frame && !flipping ? undefined : true}
             />
           ))}
+          {flip ? (
+            <div className="fc-rp-flip" aria-hidden={!flipping}>
+              {flip.frames.map((f, i) => (
+                // biome-ignore lint/performance/noImgElement: static export, real captures shown as-is
+                <img
+                  key={f.file}
+                  src={asset(f.file)}
+                  alt={i === tick ? `${flip.alt} ${f.time}` : ""}
+                  width={1000}
+                  height={750}
+                  decoding="async"
+                  loading="lazy"
+                  className={
+                    i === tick
+                      ? "is-on"
+                      : i === tick - 1
+                        ? "is-past"
+                        : undefined
+                  }
+                  aria-hidden={i === tick ? undefined : true}
+                />
+              ))}
+              <div className="fc-rp-clock" data-ui>
+                <p className="fc-rp-time">
+                  <span className="fc-sr">Time on the watch: </span>
+                  {flipFrame?.time}
+                </p>
+                <input
+                  type="range"
+                  min={0}
+                  max={flipLast}
+                  step={1}
+                  value={tick}
+                  tabIndex={flipping ? 0 : -1}
+                  aria-label="Turn the hands"
+                  aria-valuetext={flipFrame?.time}
+                  onChange={(e) => {
+                    setPlaying(false);
+                    setTick(Number(e.currentTarget.value));
+                  }}
+                />
+              </div>
+            </div>
+          ) : null}
+          {now?.flag ? (
+            <p className="fc-rp-flag" data-ui key={logKey}>
+              {now.out}
+            </p>
+          ) : null}
         </div>
 
         <div className="fc-rp-term" data-ui>
-          <p className="fc-rp-title">
-            the agent&apos;s terminal, Fusion 2705.1.30, 18 Oct 2026
-          </p>
+          <p className="fc-rp-title">{title}</p>
           {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the output scrolls sideways, so it must be reachable by keyboard */}
           <pre ref={termRef} tabIndex={0}>
             <code>{log}</code>
@@ -431,10 +556,30 @@ export function SessionReplay() {
         </div>
       </div>
 
-      <p className="fc-rp-ask">
-        <span>The request:</span> “M8 x 20 hex bolt, modelled thread, ready to
-        print.”
-      </p>
+      {ask ? <p className="fc-rp-ask">{ask}</p> : null}
     </section>
+  );
+}
+
+/** One command's output: verbatim, with any omitted lines marked as such. */
+function Output({ c }: { c: ReplayCmd }) {
+  const body = c.flag ? <span className="fc-rp-mark">{c.out}</span> : c.out;
+  if (!c.gap) {
+    return (
+      <>
+        {body}
+        {"\n"}
+      </>
+    );
+  }
+  const lines = c.out.split("\n");
+  return (
+    <>
+      {`${lines.slice(0, c.gap.at).join("\n")}\n`}
+      <span className="fc-rp-gap">
+        {`[${c.gap.lines} ${c.gapNote ?? "lines omitted here"}]`}
+      </span>
+      {`\n${lines.slice(c.gap.at).join("\n")}\n`}
+    </>
   );
 }

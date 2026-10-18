@@ -198,6 +198,28 @@ describe('errors', () => {
 		expect(r.stderr).toContain('rolled back 2 timeline item(s): Extrude1, Sketch1')
 	})
 
+	test('a deliberate bridge error is shown as one line, without add-in frames', async () => {
+		reply = () => ({
+			body: {
+				ok: false,
+				error:
+					'Traceback (most recent call last):\n  File "/x/bridge_ops.py", line 268, in op_undo\n    raise RuntimeError("only %d timeline item(s) exist" % tl.count)\nRuntimeError: only 3 timeline item(s) exist\n'
+			}
+		})
+		const r = await run(['undo', '9'])
+		expect(r.code).toBe(1)
+		expect(r.stderr.trim()).toBe('error: undo: only 3 timeline item(s) exist')
+	})
+
+	test('undo reports what it removed', async () => {
+		reply = () => ({
+			body: { ok: true, data: { removed: ['Shank', 'Shank circle'], timeline_count: 3 } }
+		})
+		const r = await run(['undo', '2'], { tty: true })
+		expect(received[0]).toEqual({ op: 'undo', n: 2 })
+		expect(r.stdout).toContain('Removed Shank, Shank circle. 3 timeline item(s) left.')
+	})
+
 	test('wrong token is reported as a token problem', async () => {
 		const other = await mkdtemp(join(tmpdir(), 'fusionctl-'))
 		await writeFile(join(other, 'token'), 'wrong')

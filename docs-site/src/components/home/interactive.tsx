@@ -164,7 +164,7 @@ const rows: Row[] = [
   {
     name: "timeline",
     arg: "health",
-    text: "Every timeline feature with its health, ok, warning or error, and Fusion's message.",
+    text: "Every timeline feature with its health (ok, warning, error, suppressed, rolled back) and Fusion's message.",
     out: {
       kind: "term",
       title: "fusionctl timeline",

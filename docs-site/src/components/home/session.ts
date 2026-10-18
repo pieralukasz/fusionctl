@@ -1,9 +1,10 @@
 /** Real TTY transcripts of the M8 bolt session (Fusion 2705.1.30, macOS, 18 October 2026),
- * generated from .bolt-session/NN-*.txt. Command lines and output are verbatim. Do not edit by hand. */
+ * generated from .bolt-session/NN-*.txt. Command lines and output are verbatim; the account line of
+ * `ping` is omitted. Do not edit by hand. */
 export const session = {
   "01-ping": {
     cmd: "fusionctl ping",
-    out: "fusion       2705.1.30\nuser         pieralukasz@gmail.com\ndocument     Untitled\ndesign       parametric\nunits        mm\norientation  Z-up\nbridge       0.1.0",
+    out: "fusion       2705.1.30\ndocument     Untitled\ndesign       parametric\nunits        mm\norientation  Z-up\nbridge       0.1.0",
   },
   "02-new": {
     cmd: "fusionctl new",

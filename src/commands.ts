@@ -316,7 +316,14 @@ export const COMMANDS: Command[] = [
 				const d = (await bridgeCall(ctx, { op: 'params', set })) as { set: Record<string, string> }
 				return { data: d, human: keyValues(ctx.out, d.set) }
 			}
-			type Param = { name: string; expression: string; value: number; unit: string; user: boolean }
+			type Param = {
+				name: string
+				expression: string
+				value: number
+				display?: string
+				unit: string
+				user: boolean
+			}
 			const all = (await bridgeCall(ctx, { op: 'params' })) as Param[]
 			const shown = values.all ? all : all.filter((p) => p.user)
 			return {
@@ -330,8 +337,8 @@ export const COMMANDS: Command[] = [
 							)
 						: table(
 								ctx.out,
-								['name', 'expression', 'unit', 'kind'],
-								shown.map((p) => [p.name, p.expression, p.unit, p.user ? 'user' : 'model'])
+								['name', 'expression', 'value', 'kind'],
+								shown.map((p) => [p.name, p.expression, p.display ?? '', p.user ? 'user' : 'model'])
 							)
 			}
 		}
@@ -454,14 +461,19 @@ export const COMMANDS: Command[] = [
 		name: 'undo',
 		maxPositionals: 1,
 		usage: 'fusionctl undo [N]',
-		summary: 'Undo the last N operations (default 1).',
+		summary:
+			'Delete the last N timeline items (default 1) and list what was removed. Parameter edits are not undone.',
 		async run({ positionals }, ctx) {
 			const n = Number(positionals[0] ?? 1)
 			if (!Number.isInteger(n) || n < 1)
 				throw new CliError('N must be a positive integer.', undefined, 2)
+			const d = (await bridgeCall(ctx, { op: 'undo', n })) as {
+				removed: string[]
+				timeline_count: number
+			}
 			return {
-				data: await bridgeCall(ctx, { op: 'undo', n }),
-				human: `Undid ${n} operation${n > 1 ? 's' : ''}.`
+				data: d,
+				human: `Removed ${d.removed.join(', ')}. ${d.timeline_count} timeline item(s) left.`
 			}
 		}
 	},

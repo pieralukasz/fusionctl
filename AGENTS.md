@@ -47,10 +47,31 @@ choose their own axes: check `sketch.xDirection` or use `sketch.modelToSketchSpa
 - Unsure about a class or method name? `fusionctl apidoc ExtrudeFeatures.addSimple` searches the API
   of the installed build. Guessing from older samples fails on renamed methods.
 
+## Assemblies and joints
+
+- Make each part its own component: `occ = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())`,
+  then build inside `occ.component`. See `examples/watch/` for a full assembly (11 components, 8 rigid
+  and 3 revolute joints).
+- Revolute joint about Z at a part's origin: `JointGeometry.createByPoint(comp.originConstructionPoint
+  .createForAssemblyContext(occ))` for both parts, `root.joints.createInput(moving, fixed)`,
+  `setAsRevoluteJointMotion(JointDirections.ZAxisJointDirection)`. Drive it with
+  `joint.jointMotion.rotationValue = radians` and read the world bounding box back (`fusionctl bodies`).
+- `rotationValue` snaps to the angular display precision (12.34° reads back as 12.3°).
+- Any recompute, for example `fusionctl params --set`, puts driven joints back to 0°: set the pose
+  again after parameter edits. Clockwise seen from +Z is a negative `rotationValue`.
+- A sketch and a feature with the same name make Fusion rename the feature (`Lug (1)`): keep references
+  to feature objects instead of looking them up by name.
+- Fully constrain sketches that parameters drive. A half-dimensioned outline lets the solver drag free
+  points when a parameter changes (a watch hand hub slid into its arbor at a smaller case size).
+- Check `fusionctl interference` and measure the gaps between moving parts at the pose you ship.
+- Hide joint and axis glyphs before screenshots: `root.isJointsFolderLightBulbOn = False` and
+  `comp.isConstructionFolderLightBulbOn = False` per component.
+
 ## Work in small, checked steps
 
 - One feature (or a few related ones) per `run`, with `--atomic` so a failure removes the timeline
-  items the script added instead of leaving a half-built part.
+  items the script added instead of leaving a half-built part. `fusionctl undo N` deletes the last N
+  timeline items and lists them; it does not revert parameter edits.
 - After each step: `fusionctl timeline` (every item `ok`), `fusionctl bodies` (body count, volume and
   bounding box change as expected). An operation that changed nothing failed silently.
 - A script that ran without an exception is not proof that the geometry is right. Measure the

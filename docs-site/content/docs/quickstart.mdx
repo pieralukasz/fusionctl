@@ -15,7 +15,6 @@ curl -O https://raw.githubusercontent.com/pieralukasz/fusionctl/main/examples/br
 
 ```txt title="fusionctl ping"
 fusion       2705.1.30
-user         pieralukasz@gmail.com
 document     Untitled
 design       parametric
 units        mm
@@ -65,7 +64,7 @@ body     where  solid  volume mm³  size mm       min mm       faces
 Bracket  root   yes    6168.75     40 x 24 x 30  0 x -12 x 0     16
 ```
 
-40 mm long, 24 mm wide, 30 mm tall, centred on Y, sitting on the bed at z = 0. The parameters that drive it:
+40 mm long, 24 mm wide, 30 mm tall, centred on Y, sitting on the bed at z = 0. The parameters that drive it (recorded with 0.1.0; from 0.2.0 the table shows a formatted `value` column, e.g. `40.00 mm`, instead of `unit`):
 
 ```txt title="fusionctl params"
 name         expression  unit  kind

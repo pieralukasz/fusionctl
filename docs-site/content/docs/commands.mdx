@@ -12,7 +12,7 @@ Every command accepts `--json` and `--help`. Output is a table or plain text on 
 | Exit code | Meaning |
 | --- | --- |
 | `0` | success |
-| `1` | Fusion or the script failed; the script's traceback is on stderr, plus what `--atomic` rolled back |
+| `1` | Fusion or the script failed; the script's traceback is on stderr, plus what `--atomic` rolled back. An error the add-in raises on purpose is one line, e.g. `error: undo: only 3 timeline item(s) exist` |
 | `2` | bad arguments; the usage line is printed |
 
 | Group | Commands |
@@ -35,7 +35,6 @@ Fusion version, signed-in user, active document, units and model orientation (Y-
 
 ```txt title="fusionctl ping"
 fusion       2705.1.30
-user         pieralukasz@gmail.com
 document     Untitled
 design       parametric
 units        mm
@@ -49,15 +48,13 @@ bridge       0.1.0
 Usage: fusionctl doctor
 ```
 
-Check the add-in install, the token and the live bridge, and say what to fix. Exits with `1` if any check fails.
+Check the add-in install, the token and the live bridge, and say what to fix. Exits with `1` if any check fails. The transcript below was recorded with version 0.1.0; the current release is 0.2.0. The sign-in line is left out here.
 
 ```txt title="fusionctl doctor"
 ok    add-in installed        v0.1.0
 ok    bridge reachable        Fusion 2705.1.30
 ok    running add-in version  v0.1.0
-ok    signed in               pieralukasz@gmail.com
 ok    orientation             Z-up (affects which plane is the floor)
-config: /Users/lukaszpiera/.config/fusionctl
 ```
 
 ### install
@@ -120,7 +117,19 @@ Forget the variables kept between exec/run calls. Variables a script defines sta
 Usage: fusionctl undo [N]
 ```
 
-Undo the last N operations (default 1). It runs Fusion's own Undo command N times.
+Delete the last N timeline items (default 1) and list what was removed. Parameter edits are not undone.
+
+It works on the timeline itself: Fusion's own Undo command does nothing for edits made through the API. It needs a parametric design with the timeline marker at the end, and refuses to remove more items than exist:
+
+```txt title="fusionctl undo 2"
+Removed Shank, Shank circle. 3 timeline item(s) left.
+```
+
+```txt
+error: undo: only 3 timeline item(s) exist
+```
+
+To go back after `params --set`, set the old value again.
 
 ### save
 
@@ -138,7 +147,7 @@ Save the document (new documents need `--name`; they go to the active project). 
 Usage: fusionctl timeline
 ```
 
-Every timeline feature with its health (ok / warning / error) and message. Suppressed features are marked. Direct-modelling designs have no timeline.
+Every timeline feature with its health and message. Health is one of `ok`, `warning`, `error`, `suppressed`, `rolled back` or `unknown`. Suppressed features are marked. Direct-modelling designs have no timeline.
 
 ```txt title="fusionctl timeline"
 #  feature       type            health       message
@@ -172,7 +181,9 @@ Usage: fusionctl params [--all] | params --set NAME=EXPR [NAME=EXPR ...]
 
 List user parameters (`--all`: model parameters too), or set/create them with `--set`. A name that does not exist is created as a user parameter in millimetres. The model regenerates after a change.
 
-```txt title="fusionctl params"
+From version 0.2.0 the table's columns are `name`, `expression`, `value` and `kind`, where `value` is the formatted value (e.g. `8.00 mm`), and the JSON has a `display` field with the same text. The table below was recorded with 0.1.0, which printed the unit instead:
+
+```txt title="fusionctl params (0.1.0)"
 name         expression  unit  kind
 length       40 mm       mm    user
 height       30 mm       mm    user

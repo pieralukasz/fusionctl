@@ -447,11 +447,37 @@
   }
 }
 
-/* The scrubber: one segment per step, the current one filling as it plays. */
+/* The scrubber: one segment per step, the current one filling as it plays; a session
+   with phases groups its steps, with the phase named under each group. */
+.fc-rp-phases {
+  display: flex;
+  gap: 14px;
+  padding-right: 16px;
+}
+
+.fc-rp-phase {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+/* .fc p sets text-wrap: pretty, which would let the phase names wrap again */
+.fc .fc-rp-phase-name {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--step-small);
+  line-height: 1.2;
+  text-wrap: nowrap;
+  transition: color var(--t-hover) ease;
+}
+
+.fc .fc-rp-phase-name.is-on {
+  color: var(--ink);
+  font-weight: 500;
+}
+
 .fc-rp-steps {
   display: flex;
   gap: 4px;
-  padding-right: 16px;
 }
 
 .fc-rp-steps li {
@@ -614,7 +640,7 @@
     padding: 0 14px 26px;
   }
   .fc-rp-head,
-  .fc-rp-steps {
+  .fc-rp-phases {
     padding-right: 12px;
   }
   .fc-rp-ask {
@@ -650,6 +676,279 @@
   }
   [data-ui].fc-rp-term {
     height: 300px;
+  }
+}
+
+/* ---------------------------------------------------------------- watch: the second replay */
+
+.fc-watch {
+  margin-top: var(--section);
+}
+
+.fc-watch-head {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 24px;
+  padding: 0 var(--m);
+  margin-bottom: 40px;
+}
+
+.fc-watch-head h2 {
+  grid-column: 1 / span 6;
+  align-self: end;
+}
+
+.fc-watch-text {
+  grid-column: 7 / span 5;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.fc-watch-text p:first-child {
+  max-width: 46ch;
+}
+
+.fc-watch-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.fc-watch-links a {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 0.08em;
+  transition: text-decoration-thickness var(--t-hover) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fc-watch-links a:hover {
+    text-decoration-thickness: 0.14em;
+  }
+}
+
+/* The profile again, full width: olive wall and base, the bone crook holds the replay. */
+.fc-watch-stage {
+  position: relative;
+  display: flex;
+  margin: 0 var(--m);
+  padding: 0 0 var(--t) var(--t);
+  background: var(--ink);
+  --cc: var(--c);
+  clip-path: var(--chamfer);
+}
+
+.fc-replay-wide .fc-crook {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-areas:
+    "view head"
+    "view phases"
+    "view term";
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 14px 24px;
+  padding: 28px 0 0 28px;
+}
+
+.fc-replay-wide .fc-rp-head {
+  grid-area: head;
+  align-items: flex-start;
+  min-height: 3.3em;
+}
+
+.fc-replay-wide .fc-rp-step {
+  font-size: var(--step-lead);
+  max-width: 22ch;
+}
+
+.fc-replay-wide .fc-rp-phases {
+  grid-area: phases;
+}
+
+.fc-replay-wide .fc-rp-view {
+  grid-area: view;
+  aspect-ratio: 4 / 3;
+}
+
+.fc-replay-wide [data-ui].fc-rp-term {
+  grid-area: term;
+  contain: size;
+  min-height: 240px;
+}
+
+.fc-replay-wide .fc-rp-ask {
+  left: calc(var(--t) + 28px);
+}
+
+/* Highlighted results: in the log, and over the viewport while they are the latest line. */
+.fc-rp-mark {
+  background: var(--sage);
+  color: var(--term);
+  box-decoration-break: clone;
+}
+
+.fc-rp-gap {
+  color: #a9b57a;
+}
+
+[data-ui].fc-rp-flag {
+  --cc: 10px;
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px 13px;
+  background: var(--ink);
+  color: var(--accent-ink);
+  font-size: var(--step-body);
+  font-weight: 500;
+  line-height: 1.3;
+  clip-path: var(--chamfer);
+}
+
+/* The flipbook: the top view, one frame per step of 15-turn.py, over the build frames. */
+.fc-rp-flip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 420ms ease,
+    visibility 0s linear 420ms;
+}
+
+[data-flip] .fc-rp-flip {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 420ms ease;
+}
+
+.fc-rp-flip img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  visibility: hidden;
+}
+
+.fc-rp-flip img.is-on,
+.fc-rp-flip img.is-past {
+  visibility: visible;
+}
+
+[data-ui].fc-rp-clock {
+  --cc: 10px;
+  position: absolute;
+  z-index: 3;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px 10px 18px;
+  background: var(--bg);
+  color: var(--ink);
+  clip-path: var(--chamfer);
+}
+
+.fc-rp-time {
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+[data-ui].fc-rp-clock input {
+  width: clamp(120px, 16vw, 220px);
+  height: 32px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+@media (max-width: 1099px) {
+  .fc-watch-head h2 {
+    grid-column: 1 / -1;
+    margin-bottom: 24px;
+  }
+  .fc-watch-text {
+    grid-column: 1 / span 10;
+  }
+  .fc-replay-wide .fc-crook {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "phases" "view" "term";
+    grid-template-rows: auto auto auto auto;
+    gap: 12px;
+    padding: 18px 0 0 18px;
+  }
+  .fc-replay-wide .fc-rp-head,
+  .fc-replay-wide .fc-rp-phases {
+    padding-right: 12px;
+  }
+  .fc-replay-wide .fc-rp-head {
+    min-height: 0;
+  }
+  .fc-replay-wide [data-ui].fc-rp-term {
+    height: 340px;
+  }
+  .fc-replay-wide .fc-rp-ask {
+    left: calc(var(--t) + 18px);
+    right: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .fc-watch-text {
+    grid-column: 1 / -1;
+  }
+  .fc-watch-stage {
+    --t: 64px;
+  }
+  .fc-replay-wide .fc-crook {
+    padding: 14px 0 0 14px;
+  }
+  .fc-replay-wide .fc-rp-step {
+    font-size: var(--step-body);
+  }
+  .fc-rp-phases {
+    gap: 8px;
+  }
+  .fc .fc-rp-phase-name {
+    font-size: 13px;
+  }
+  [data-ui].fc-rp-flag {
+    top: 10px;
+    left: 10px;
+    max-width: calc(100% - 20px);
+    padding: 8px 12px 9px;
+    font-size: 14px;
+  }
+  [data-ui].fc-rp-clock {
+    left: 10px;
+    bottom: 10px;
+    gap: 10px;
+    padding: 6px 10px 6px 12px;
+  }
+  .fc-rp-time {
+    font-size: var(--step-body);
+  }
+  [data-ui].fc-rp-clock input {
+    width: 110px;
+    height: 44px;
+  }
+  .fc-replay-wide .fc-rp-ask {
+    left: calc(var(--t) + 14px);
+    font-size: 14px;
+  }
+  .fc-replay-wide [data-ui].fc-rp-term {
+    height: 320px;
   }
 }
 
@@ -1682,18 +1981,37 @@
   .fc-stage {
     animation: fc-stage 1100ms var(--ease-in-out) both;
   }
-  .fc-crook > * {
+  .fc-stage .fc-crook > * {
     animation: fc-rise 800ms var(--ease-out) both;
     animation-delay: calc(var(--i, 0) * 80ms + 500ms);
   }
-  .fc-crook > :nth-child(2) {
+  .fc-stage .fc-crook > :nth-child(2) {
     --i: 1;
   }
-  .fc-crook > :nth-child(3) {
+  .fc-stage .fc-crook > :nth-child(3) {
     --i: 2;
   }
-  .fc-crook > :nth-child(4) {
+  .fc-stage .fc-crook > :nth-child(4) {
     --i: 3;
+  }
+  /* The watch's stage rises in as its section enters (see Reveal). */
+  .is-armed .fc-watch-stage {
+    opacity: 0;
+    transform: translateY(32px);
+    transition:
+      opacity 800ms var(--ease-out) 150ms,
+      transform 1000ms var(--ease-out) 150ms;
+  }
+  .is-armed.is-in .fc-watch-stage {
+    opacity: 1;
+    transform: none;
+  }
+  /* The flipbook steps at a steady rate; each frame fades in over the one before. */
+  .fc-rp-view .fc-rp-flip img.is-on {
+    animation: fc-fade 160ms ease-out both;
+  }
+  .fc-rp-flag {
+    animation: fc-rise 420ms var(--ease-out) both;
   }
   /* Each new capture wipes up from the bed, the way the part grew. */
   .fc-rp-view img.is-on {
@@ -1767,6 +2085,15 @@
   }
 }
 
+@keyframes fc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes fc-blink {
   50% {
     opacity: 0;
@@ -1777,6 +2104,10 @@
   .fc *,
   .fc *::before {
     transition-duration: 1ms;
+  }
+  .fc .fc-rp-flip,
+  .fc [data-flip] .fc-rp-flip {
+    transition: none;
   }
 }
 

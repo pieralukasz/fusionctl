@@ -9,10 +9,18 @@ Start with `fusionctl doctor`. It checks the add-in on disk, the live bridge, th
 ok    add-in installed        v0.1.0
 ok    bridge reachable        Fusion 2705.1.30
 ok    running add-in version  v0.1.0
-ok    signed in               pieralukasz@gmail.com
 ok    orientation             Z-up (affects which plane is the floor)
-config: /Users/lukaszpiera/.config/fusionctl
 ```
+
+## An error in one line
+
+When the add-in refuses a request on purpose, the CLI prints one line, `error: <command>: <reason>`, and exits with `1`:
+
+```txt
+error: undo: only 3 timeline item(s) exist
+```
+
+Any other exception inside Fusion prints `Fusion raised an error (<command>).` with Fusion's traceback. A failing script has its own format, see [A script fails](#a-script-fails) below.
 
 ## The add-in is missing
 
